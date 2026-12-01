@@ -307,8 +307,8 @@
         .maintenance-message .loader { border: 4px solid var(--secondary-bg); border-top: 4px solid var(--primary); border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; margin: 20px auto; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
-        #noImageModal, #offersModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 10002; justify-content: center; align-items: center; padding: 20px; }
-        #noImageModal.active, #offersModal.active { display: flex; }
+        #noImageModal, #offersModal, #bestsellerModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 10002; justify-content: center; align-items: center; padding: 20px; }
+        #noImageModal.active, #offersModal.active, #bestsellerModal.active { display: flex; }
         .modal-content { background: var(--card-bg); border-radius: 20px; padding: 25px; max-width: 500px; width: 100%; max-height: 80vh; overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,0.2); }
         .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 15px; margin-bottom: 20px; }
         .modal-header h3 { margin: 0; color: var(--primary); font-size: 18px; font-weight: 800; }
@@ -476,6 +476,23 @@
         </div>
     </div>
 
+    <!-- Modal: إدارة الأكثر مبيعاً -->
+    <div id="bestsellerModal" onclick="closeBestsellerModal(event)">
+        <div class="modal-content" style="max-width: 720px;" onclick="event.stopPropagation()">
+            <div class="modal-header" style="background:#6a1b9a;">
+                <h3>🔥 إدارة الأكثر مبيعاً</h3>
+                <button class="modal-close-btn" onclick="closeBestsellerModal()">✕</button>
+            </div>
+            <p style="font-size:13px; color:var(--text-color); margin-bottom:12px;">علّم على الأصناف اللي عايزها تظهر في قسم «الأكثر مبيعاً»، واكتب السعر اللي هتتعرض بيه (ممكن نفس السعر الأصلي أو سعر خاص). الأدوية مش هتظهر هنا.</p>
+            <input type="text" id="bestsellerSearchInput" class="admin-input" placeholder="🔍 بحث بالاسم..." oninput="renderBestsellerList()" style="margin-bottom:12px;">
+            <div id="bestsellerList" style="max-height:55vh; overflow-y:auto;"></div>
+            <div style="margin-top:15px; display:flex; gap:10px; justify-content:flex-end;">
+                <button class="admin-btn" style="background:#888;" onclick="closeBestsellerModal()">إلغاء</button>
+                <button class="admin-btn" style="background:#6a1b9a;" onclick="saveBestsellers()">💾 حفظ الأكثر مبيعاً</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal: تعليمات تثبيت التطبيق على آيفون -->
     <div id="iosInstallModal" onclick="closeIosInstallModal(event)">
         <div class="modal-content" onclick="event.stopPropagation()">
@@ -618,6 +635,15 @@
                         <div style="height:40px;"></div>
                     </div>
 
+                    <!-- ====== إدارة الأكثر مبيعاً ====== -->
+                    <div class="admin-box" style="border: 2px solid #6a1b9a;">
+                        <h3 style="color:#6a1b9a;"><span class="icon" style="background:#6a1b9a">🔥</span> الأكثر مبيعاً</h3>
+                        <p style="font-size:14px; color:var(--text-color); margin-bottom:15px;">اختار أصناف من المستلزمات الطبية (مش الأدوية) لعرضها في قسم «الأكثر مبيعاً». تقدر تحدد سعر خاص ليها (ممكن نفس السعر الأصلي أو سعر مختلف). الصنف هيفضل موجود في «المستلزمات»، وهيظهر كمان في «الأكثر مبيعاً».</p>
+                        <button class="admin-btn" style="background:#6a1b9a;" onclick="openBestsellerManager()">🔥 إدارة الأكثر مبيعاً</button>
+                        <div id="activeBestsellersSummary" style="margin-top:15px; font-size:13px; color:var(--text-color);"></div>
+                        <div style="height:40px;"></div>
+                    </div>
+
                     <!-- ====== مسح الأصناف بالكاتيجوري ====== -->
                     <div class="admin-box" style="border: 2px solid #d32f2f;">
                         <h3 style="color:#d32f2f;"><span class="icon" style="background:#d32f2f">🗑️</span> مسح الأصناف بالكاتيجوري</h3>
@@ -640,9 +666,10 @@
                     <button class="catalog-btn" onclick="printCatalog()">تحميل قائمة الأسعار</button>
                 </div>
                 <div class="view-buttons">
-                    <button class="view-btn active" id="btnAll" onclick="showAllProducts()">المستلزمات</button>
+                    <button class="view-btn" id="btnAll" onclick="showAllProducts()">المستلزمات</button>
                     <button class="view-btn" id="btnMeds" onclick="showMedicines()">الأدوية</button>
                     <button class="view-btn" id="btnOffers" onclick="showWeeklyOffers()">العرض الأسبوعي</button>
+                    <button class="view-btn active" id="btnBestsellers" onclick="showBestsellers()">🔥 الأكثر مبيعاً</button>
                 </div>
                 <div class="product-list" id="productList"><p style="text-align:center; color:var(--primary);">جاري تحميل الأصناف...</p></div>
             </div>
@@ -730,7 +757,7 @@
         const SUPABASE_URL = 'https://xspkizefwwhqdhxxewvj.supabase.co';
         const SUPABASE_KEY = 'sb_publishable_JTxJIB3ess8YXhxhnB-qzQ_cSyQVCjz';
         const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-        let allProducts = [], offerProducts = [], medsProducts = [], currentProducts = [], cart = [], adminProductsCache = [];
+        let allProducts = [], offerProducts = [], medsProducts = [], bestsellerProducts = [], currentProducts = [], cart = [], adminProductsCache = [];
         let favorites = JSON.parse(localStorage.getItem('treePharma_favorites')) || [];
         let myOrders = JSON.parse(localStorage.getItem('treePharma_orders')) || [];
         let isHidingImages = false;
@@ -812,15 +839,18 @@
                 let rawData = allRaw;
                 const seen = new Set();
                 rawData = rawData.filter(p => { const n = normalizeArabic(p.name); if(!n || seen.has(n)) return false; seen.add(n); return true; });
-                allProducts = sortProductsByName(rawData.filter(p => p.category !== 'meds'));  // كل الأصناف = medical + offers المعلّمة
+                allProducts = sortProductsByName(rawData.filter(p => p.category !== 'meds'));  // كل الأصناف = medical + offers المعلّمة + bestsellers المعلّمة
                 offerProducts = sortProductsByName(rawData.filter(p => p.is_offer === true && p.category !== 'meds'));
                 medsProducts = sortProductsByName(rawData.filter(p => p.category === 'meds'));
+                bestsellerProducts = sortProductsByName(rawData.filter(p => p.is_bestseller === true && p.category !== 'meds'));
                 localStorage.setItem('treePharma_data', JSON.stringify(allProducts));
                 localStorage.setItem('treePharma_meds', JSON.stringify(medsProducts));
                 localStorage.setItem('treePharma_offers', JSON.stringify(offerProducts));
+                localStorage.setItem('treePharma_bestsellers', JSON.stringify(bestsellerProducts));
                 if (document.getElementById("btnAll").classList.contains("active")) { currentProducts = allProducts; resetPagination(); filterProducts(); }
                 else if (document.getElementById("btnMeds").classList.contains("active")) { currentProducts = medsProducts; resetPagination(); filterProducts(); }
                 else if (document.getElementById("btnOffers").classList.contains("active")) { currentProducts = offerProducts; resetPagination(); filterProducts(); }
+                else if (document.getElementById("btnBestsellers").classList.contains("active")) { currentProducts = bestsellerProducts; resetPagination(); filterProducts(); }
             } catch (e) {
                 let cached = localStorage.getItem('treePharma_data');
                 if (cached) { allProducts = JSON.parse(cached); if (document.getElementById("btnAll").classList.contains("active")) { currentProducts = allProducts; resetPagination(); filterProducts(); } }
@@ -828,10 +858,12 @@
                 if (cachedMeds) { medsProducts = JSON.parse(cachedMeds); if (document.getElementById("btnMeds").classList.contains("active")) { currentProducts = medsProducts; resetPagination(); filterProducts(); } }
                 let cachedOffers = localStorage.getItem('treePharma_offers');
                 if (cachedOffers) { offerProducts = JSON.parse(cachedOffers); if (document.getElementById("btnOffers").classList.contains("active")) { currentProducts = offerProducts; resetPagination(); filterProducts(); } }
+                let cachedBestsellers = localStorage.getItem('treePharma_bestsellers');
+                if (cachedBestsellers) { bestsellerProducts = JSON.parse(cachedBestsellers); if (document.getElementById("btnBestsellers").classList.contains("active")) { currentProducts = bestsellerProducts; resetPagination(); filterProducts(); } }
             }
         }
 
-        const setActiveButton = (id) => { ["btnAll","btnMeds","btnOffers"].forEach(b => document.getElementById(b).classList.remove("active")); document.getElementById(id).classList.add("active"); };
+        const setActiveButton = (id) => { ["btnAll","btnMeds","btnOffers","btnBestsellers"].forEach(b => document.getElementById(b).classList.remove("active")); document.getElementById(id).classList.add("active"); };
         const ITEMS_PER_PAGE = 60;  // عدد البطاقات اللي بتتحمل في كل مرة (عشان المتصفح ما يهنجش مع 2000 صنف)
         let currentDisplayList = [];  // القائمة المصفّاة الحالية (كلها)
         let loadedCount = 0;  // عدد البطاقات المعروضة حالياً
@@ -840,9 +872,10 @@
         const showAllProducts = () => { currentProducts = allProducts; setActiveButton("btnAll"); resetPagination(); filterProducts(); };
         const showMedicines = () => { currentProducts = medsProducts; setActiveButton("btnMeds"); resetPagination(); filterProducts(); };
         const showWeeklyOffers = () => { currentProducts = offerProducts; setActiveButton("btnOffers"); resetPagination(); filterProducts(); };
+        const showBestsellers = () => { currentProducts = bestsellerProducts; setActiveButton("btnBestsellers"); resetPagination(); filterProducts(); };
 
         // بناء HTML لبطاقة واحدة (مستخرجة عشان تتعد استخدامها في الـ pagination)
-        function buildProductCard(p, isOffer, isMeds) {
+        function buildProductCard(p, isOffer, isMeds, isBestseller) {
             let priceBlock = `<span class="item-price">${p.price} ج.م</span>`;
             let cartPrice = p.price;
             if (isMeds && p.discount && p.discount > 0) {
@@ -854,7 +887,15 @@
                 cartPrice = p.offer_price;
                 priceBlock = `<span class="item-price"><span class="discount-badge">عرض الأسبوع</span><span class="item-price-old">${p.price} ج.م</span><span class="item-price-final">${p.offer_price} ج.م</span></span>`;
             }
-            if (!isOffer && !isMeds && p.is_offer && p.offer_price != null && p.offer_price > 0 && p.offer_price < p.price) {
+            if (isBestseller && p.bestseller_price != null && p.bestseller_price > 0) {
+                cartPrice = p.bestseller_price;
+                if (p.bestseller_price < p.price) {
+                    priceBlock = `<span class="item-price"><span class="discount-badge" style="background:#6a1b9a;">🔥 الأكثر مبيعاً</span><span class="item-price-old">${p.price} ج.م</span><span class="item-price-final">${p.bestseller_price} ج.م</span></span>`;
+                } else {
+                    priceBlock = `<span class="item-price"><span class="discount-badge" style="background:#6a1b9a;">🔥 الأكثر مبيعاً</span><span class="item-price-final">${p.bestseller_price} ج.م</span></span>`;
+                }
+            }
+            if (!isOffer && !isMeds && !isBestseller && p.is_offer && p.offer_price != null && p.offer_price > 0 && p.offer_price < p.price) {
                 priceBlock = `<span class="item-price">${p.price} ج.م <span style="font-size:11px; color:#ff6f00; background:#fff3e0; padding:2px 8px; border-radius:10px; margin-right:4px; font-weight:bold;">عرض: ${p.offer_price} ج.م</span></span>`;
             }
             return `<div class="list-item card-hidden">${(!isHidingImages && p.image_url) ? `<div class="item-image-container"><img src="${p.image_url}" class="item-image" loading="lazy" onload="this.classList.add('loaded');this.parentNode.classList.add('loaded');" onclick="openLightbox('${p.image_url}')"></div>` : ''}<div class="item-header"><div class="item-info"><span class="item-name">${p.name}</span>${priceBlock}</div><button class="fav-btn" onclick="toggleFavorite('${p.name}', ${cartPrice}, this)">${favorites.some(f=>f.name===p.name)?'❤️':'🤍'}</button></div><div class="item-footer"><input type="number" class="qty-input" id="qty_${p.id}" placeholder="0" min="1"><button class="add-btn" onclick="addToCart('${p.name}', ${cartPrice}, 'qty_${p.id}', this)">إضافة للسلة</button></div></div>`;
@@ -888,15 +929,16 @@
             if(!f.length && s.trim()) { l.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;background:var(--card-bg);border-radius:20px;border:1px solid var(--border-color);"><p style="color:#d32f2f;font-size:18px;font-weight:bold;">عذراً، لم نجد "${s.trim()}"</p><a href="https://wa.me/201274906271?text=${encodeURIComponent('طلب صنف: '+s.trim())}" target="_blank" style="background:#25D366;color:#fff;padding:12px 25px;border-radius:50px;display:inline-block;margin-top:15px;font-weight:bold;text-decoration:none;">اطلبه عبر واتساب</a></div>`; return; }
             let isOffer = document.getElementById("btnOffers").classList.contains("active");
             let isMeds = document.getElementById("btnMeds").classList.contains("active");
+            let isBestseller = document.getElementById("btnBestsellers").classList.contains("active");
             currentDisplayList = f;
             loadedCount = 0;
-            renderProductPage(l, isOffer, isMeds);
+            renderProductPage(l, isOffer, isMeds, isBestseller);
         }
 
         // رسم صفحة بطاقات (الحد الأقصى ITEMS_PER_PAGE) + زرار «تحميل المزيد» لو فيه باقي
-        function renderProductPage(l, isOffer, isMeds) {
+        function renderProductPage(l, isOffer, isMeds, isBestseller) {
             const slice = currentDisplayList.slice(0, loadedCount + ITEMS_PER_PAGE);
-            l.innerHTML = slice.map(p => buildProductCard(p, isOffer, isMeds)).join('');
+            l.innerHTML = slice.map(p => buildProductCard(p, isOffer, isMeds, isBestseller)).join('');
             loadedCount = slice.length;
             animateCards(l, 0);
             // زرار تحميل المزيد لو فيه أصناف لسه
@@ -907,7 +949,7 @@
                 moreBtn.className = 'admin-btn';
                 moreBtn.style.cssText = 'grid-column:1/-1; margin:20px auto; display:block; background:var(--primary); color:#fff; padding:14px 40px; border-radius:50px; font-size:15px; font-weight:bold; border:none; cursor:pointer;';
                 moreBtn.innerHTML = `⬇️ عرض المزيد (${remaining} صنف متبقي)`;
-                moreBtn.onclick = () => { moreBtn.remove(); renderProductPage(l, isOffer, isMeds); };
+                moreBtn.onclick = () => { moreBtn.remove(); renderProductPage(l, isOffer, isMeds, isBestseller); };
                 l.appendChild(moreBtn);
             }
         }
@@ -1149,7 +1191,7 @@
             document.getElementById('adminView-'+v).style.display='block';
             document.querySelectorAll('#adminNav .nav-item').forEach(n=>n.classList.remove('active'));
             if(e) e.currentTarget.classList.add('active');
-            if(v==='inventory') renderActiveOffersSummary();
+            if(v==='inventory') { renderActiveOffersSummary(); renderActiveBestsellersSummary(); }
             window.scrollTo({top:0, behavior:'smooth'});
         }
 
@@ -1160,7 +1202,7 @@
                 document.getElementById('adminDashboard').style.display='block';
                 // إظهار فوتر الأدمن
                 document.getElementById('adminNav').classList.add('active');
-                loadAdminProducts();fetchDashboardStats();fetchAdminSettings();renderActiveOffersSummary();
+                loadAdminProducts();fetchDashboardStats();fetchAdminSettings();renderActiveOffersSummary();renderActiveBestsellersSummary();
             } 
         }
         async function adminLogin() { const e=document.getElementById('adminEmail').value,p=document.getElementById('adminPass').value; const {error}=await sb.auth.signInWithPassword({email:e,password:p}); if(error)showToast("بيانات خاطئة","error"); else {showToast("تم الدخول");checkAdminSession();} }
@@ -1590,6 +1632,117 @@
                 const sorted = sortProductsByName(all);
                 d.innerHTML = `<strong style="color:#ff6f00;">العروض الحالية (${sorted.length}):</strong><br>` + sorted.map(p =>
                     `<div style="padding:4px 0; border-bottom:1px dashed var(--border-color);">• ${p.name}: <s style="color:#888;">${p.price} ج.م</s> <strong style="color:#d32f2f;">${p.offer_price} ج.م</strong></div>`
+                ).join('');
+            } catch(e) { d.innerHTML = ''; }
+        }
+
+        // ====== إدارة الأكثر مبيعاً (نفس نمط العروض الأسبوعية) ======
+        let bestsellerMedicalCache = [];     // كل المستلزمات (لا أدوية) جوا الـ modal
+        let bestsellerDraft = {};            // { [id]: { checked: bool, price: number } } مسودة قبل الحفظ
+
+        async function openBestsellerManager() {
+            document.getElementById('bestsellerSearchInput').value = '';
+            // pagination عشان يجيب كل الأصناف (أكتر من 1000)
+            let all = [];
+            const PAGE = 1000;
+            let from = 0;
+            while (true) {
+                const { data, error } = await sb.from('products').select('*').eq('is_active', true).neq('category','meds').range(from, from + PAGE - 1);
+                if (error) { showToast("فشل تحميل الأصناف","error"); return; }
+                if (!data || !data.length) break;
+                all = all.concat(data);
+                if (data.length < PAGE) break;
+                from += PAGE;
+            }
+            bestsellerMedicalCache = sortProductsByName(all);
+            // بناء المسودة من الحالة الحالية
+            bestsellerDraft = {};
+            bestsellerMedicalCache.forEach(p => {
+                bestsellerDraft[p.id] = { checked: !!p.is_bestseller, price: p.bestseller_price != null ? p.bestseller_price : p.price };
+            });
+            renderBestsellerList();
+            document.getElementById('bestsellerModal').classList.add('active');
+        }
+        function closeBestsellerModal(e){ if(e&&e.target!==e.currentTarget)return; document.getElementById('bestsellerModal').classList.remove('active'); }
+
+        function renderBestsellerList() {
+            const d = document.getElementById('bestsellerList');
+            const s = (document.getElementById('bestsellerSearchInput').value || '').toLowerCase().trim();
+            let list = bestsellerMedicalCache.filter(p => p.name && p.name.toLowerCase().includes(s));
+            if (!list.length) { d.innerHTML = '<div class="modal-empty">لا توجد أصناف مطابقة.</div>'; return; }
+            d.innerHTML = list.map(p => {
+                const dr = bestsellerDraft[p.id] || { checked: false, price: p.price };
+                return `<div class="offer-row ${dr.checked ? 'is-active' : ''}" data-id="${p.id}">
+                    <input type="checkbox" ${dr.checked ? 'checked' : ''} onchange="toggleBestsellerDraft(${p.id}, this.checked)" style="width:20px;height:20px;cursor:pointer;">
+                    <span class="offer-name">${p.name}</span>
+                    <span class="offer-orig">الأصلي: ${p.price} ج.م</span>
+                    <input type="number" class="admin-input offer-price-input" value="${dr.price}" min="0" step="0.5" placeholder="سعر الأكثر مبيعاً" oninput="updateBestsellerPrice(${p.id}, this.value)" ${dr.checked ? '' : 'disabled style="width:100px;text-align:center;background:var(--secondary-bg);opacity:0.5;"'}>
+                </div>`;
+            }).join('');
+        }
+
+        function toggleBestsellerDraft(id, checked) {
+            if (!bestsellerDraft[id]) bestsellerDraft[id] = { checked: false, price: 0 };
+            bestsellerDraft[id].checked = checked;
+            if (checked && (!bestsellerDraft[id].price || bestsellerDraft[id].price <= 0)) {
+                const p = bestsellerMedicalCache.find(x => x.id === id);
+                if (p) bestsellerDraft[id].price = p.price;
+            }
+            renderBestsellerList();
+        }
+        function updateBestsellerPrice(id, val) {
+            if (!bestsellerDraft[id]) bestsellerDraft[id] = { checked: true, price: 0 };
+            bestsellerDraft[id].price = parseFloat(val) || 0;
+        }
+
+        async function saveBestsellers() {
+            // نجمع الأكثر مبيعاً المختارة بس
+            const selected = [];
+            const unselectedIds = [];
+            bestsellerMedicalCache.forEach(p => {
+                const dr = bestsellerDraft[p.id];
+                if (dr && dr.checked && dr.price > 0) {
+                    selected.push({ id: p.id, price: dr.price });
+                } else {
+                    unselectedIds.push(p.id);
+                }
+            });
+            // تحديث المختارين: is_bestseller=true + bestseller_price=السعر
+            let ok = 0, fail = 0;
+            for (const it of selected) {
+                const { error } = await sb.from('products').update({ is_bestseller: true, bestseller_price: it.price }).eq('id', it.id);
+                if (error) fail++; else ok++;
+            }
+            // إلغاء الأكثر مبيعاً من المش مختارين
+            for (const id of unselectedIds) {
+                await sb.from('products').update({ is_bestseller: false, bestseller_price: null }).eq('id', id);
+            }
+            showToast(`✅ تم حفظ ${ok} صنف في الأكثر مبيعاً${fail ? ` (فشل ${fail})` : ''}`);
+            closeBestsellerModal();
+            fetchProducts();
+            renderActiveBestsellersSummary();
+            loadAdminProducts();
+        }
+
+        async function renderActiveBestsellersSummary() {
+            const d = document.getElementById('activeBestsellersSummary');
+            if (!d) return;
+            try {
+                // pagination عشان يجيب كل الأكثر مبيعاً (لو أكتر من 1000)
+                let all = [];
+                const PAGE = 1000;
+                let from = 0;
+                while (true) {
+                    const { data, error } = await sb.from('products').select('name,price,bestseller_price').eq('is_bestseller', true).range(from, from + PAGE - 1);
+                    if (error || !data || !data.length) break;
+                    all = all.concat(data);
+                    if (data.length < PAGE) break;
+                    from += PAGE;
+                }
+                if (!all.length) { d.innerHTML = '<span style="color:#888;">لا توجد أصناف في الأكثر مبيعاً حالياً.</span>'; return; }
+                const sorted = sortProductsByName(all);
+                d.innerHTML = `<strong style="color:#6a1b9a;">الأكثر مبيعاً حالياً (${sorted.length}):</strong><br>` + sorted.map(p =>
+                    `<div style="padding:4px 0; border-bottom:1px dashed var(--border-color);">• ${p.name}: <s style="color:#888;">${p.price} ج.م</s> <strong style="color:#6a1b9a;">${p.bestseller_price} ج.م</strong></div>`
                 ).join('');
             } catch(e) { d.innerHTML = ''; }
         }
