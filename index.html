@@ -480,7 +480,7 @@
     <div id="bestsellerModal" onclick="closeBestsellerModal(event)">
         <div class="modal-content" style="max-width: 720px;" onclick="event.stopPropagation()">
             <div class="modal-header" style="background:#6a1b9a;">
-                <h3>🔥 إدارة الأكثر مبيعاً</h3>
+                <h3>إدارة الأكثر مبيعاً</h3>
                 <button class="modal-close-btn" onclick="closeBestsellerModal()">✕</button>
             </div>
             <p style="font-size:13px; color:var(--text-color); margin-bottom:12px;">علّم على الأصناف اللي عايزها تظهر في قسم «الأكثر مبيعاً»، واكتب السعر اللي هتتعرض بيه (ممكن نفس السعر الأصلي أو سعر خاص). الأدوية مش هتظهر هنا.</p>
@@ -637,9 +637,9 @@
 
                     <!-- ====== إدارة الأكثر مبيعاً ====== -->
                     <div class="admin-box" style="border: 2px solid #6a1b9a;">
-                        <h3 style="color:#6a1b9a;"><span class="icon" style="background:#6a1b9a">🔥</span> الأكثر مبيعاً</h3>
+                        <h3 style="color:#6a1b9a;"><span class="icon" style="background:#6a1b9a">★</span> الأكثر مبيعاً</h3>
                         <p style="font-size:14px; color:var(--text-color); margin-bottom:15px;">اختار أصناف من المستلزمات الطبية (مش الأدوية) لعرضها في قسم «الأكثر مبيعاً». تقدر تحدد سعر خاص ليها (ممكن نفس السعر الأصلي أو سعر مختلف). الصنف هيفضل موجود في «المستلزمات»، وهيظهر كمان في «الأكثر مبيعاً».</p>
-                        <button class="admin-btn" style="background:#6a1b9a;" onclick="openBestsellerManager()">🔥 إدارة الأكثر مبيعاً</button>
+                        <button class="admin-btn" style="background:#6a1b9a;" onclick="openBestsellerManager()">إدارة الأكثر مبيعاً</button>
                         <div id="activeBestsellersSummary" style="margin-top:15px; font-size:13px; color:var(--text-color);"></div>
                         <div style="height:40px;"></div>
                     </div>
@@ -669,7 +669,7 @@
                     <button class="view-btn" id="btnAll" onclick="showAllProducts()">المستلزمات</button>
                     <button class="view-btn" id="btnMeds" onclick="showMedicines()">الأدوية</button>
                     <button class="view-btn" id="btnOffers" onclick="showWeeklyOffers()">العرض الأسبوعي</button>
-                    <button class="view-btn active" id="btnBestsellers" onclick="showBestsellers()">🔥 الأكثر مبيعاً</button>
+                    <button class="view-btn active" id="btnBestsellers" onclick="showBestsellers()">الأكثر مبيعاً</button>
                 </div>
                 <div class="product-list" id="productList"><p style="text-align:center; color:var(--primary);">جاري تحميل الأصناف...</p></div>
             </div>
@@ -890,9 +890,9 @@
             if (isBestseller && p.bestseller_price != null && p.bestseller_price > 0) {
                 cartPrice = p.bestseller_price;
                 if (p.bestseller_price < p.price) {
-                    priceBlock = `<span class="item-price"><span class="discount-badge" style="background:#6a1b9a;">🔥 الأكثر مبيعاً</span><span class="item-price-old">${p.price} ج.م</span><span class="item-price-final">${p.bestseller_price} ج.م</span></span>`;
+                    priceBlock = `<span class="item-price"><span class="discount-badge" style="background:#6a1b9a;">الأكثر مبيعاً</span><span class="item-price-old">${p.price} ج.م</span><span class="item-price-final">${p.bestseller_price} ج.م</span></span>`;
                 } else {
-                    priceBlock = `<span class="item-price"><span class="discount-badge" style="background:#6a1b9a;">🔥 الأكثر مبيعاً</span><span class="item-price-final">${p.bestseller_price} ج.م</span></span>`;
+                    priceBlock = `<span class="item-price"><span class="discount-badge" style="background:#6a1b9a;">الأكثر مبيعاً</span><span class="item-price-final">${p.bestseller_price} ج.م</span></span>`;
                 }
             }
             if (!isOffer && !isMeds && !isBestseller && p.is_offer && p.offer_price != null && p.offer_price > 0 && p.offer_price < p.price) {
