@@ -132,11 +132,12 @@
         .hero-deco-2 { bottom: -40px; left: 90px; font-size: 70px; color: rgba(255,255,255,0.12); }
 
         /* ====== كاروسيل صور الواجهة (يحل محل الهيرو لما يكون فيه صور) ====== */
+        /* الصورة تظهر كاملة مهما كان مقاسها: مفيش ارتفاع ثابت — الكاروسيل بياخد ارتفاع أطول صورة */
         #heroCarousel { display: none; margin: 15px 20px; position: relative; border-radius: 24px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,105,92,0.2); background: var(--secondary-bg); }
         #heroCarousel.visible { display: block; }
         .hero-slides-track { display: flex; transition: transform 0.6s cubic-bezier(0.22,1,0.36,1); will-change: transform; }
-        .hero-slide { min-width: 100%; aspect-ratio: 21 / 9; position: relative; cursor: pointer; }
-        .hero-slide img { width: 100%; height: 100%; object-fit: cover; display: block; -webkit-user-drag: none; user-select: none; }
+        .hero-slide { min-width: 100%; position: relative; cursor: pointer; height: var(--hero-h, 300px); }
+        .hero-slide img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; position: absolute; inset: 0; margin: auto; display: block; -webkit-user-drag: none; user-select: none; }
         .hero-slide.is-decor { cursor: default; }
         .hero-slide::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.25), transparent 40%); pointer-events: none; }
         .hero-arrow { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.85); color: var(--primary); border: none; width: 38px; height: 38px; border-radius: 50%; cursor: pointer; font-size: 18px; font-weight: bold; display: flex; align-items: center; justify-content: center; z-index: 5; box-shadow: 0 2px 10px rgba(0,0,0,0.2); transition: background 0.2s; }
@@ -148,7 +149,6 @@
         .hero-dot.active { background: #fff; transform: scale(1.25); box-shadow: 0 1px 4px rgba(0,0,0,0.3); }
         @media (max-width: 640px) {
             #heroCarousel { margin: 12px 10px; border-radius: 18px; }
-            .hero-slide { aspect-ratio: 4 / 3; }
             .hero-arrow { width: 32px; height: 32px; font-size: 15px; }
         }
 
@@ -1129,6 +1129,7 @@
             if (!heroSlides.length) {
                 // مفيش صور → الكاروسيل يختفي والمربع الأخضر يرجع
                 car.classList.remove('visible');
+                car.style.removeProperty('--hero-h');  // مسح الارتفاع المحسوب
                 if (heroBox) heroBox.style.display = '';
                 stopHeroTimer();
                 return;
@@ -1145,6 +1146,48 @@
             updateHeroPosition();
             startHeroTimer();
             attachHeroSwipe();
+            sizeHeroToImages();  // ضبط الارتفاع على مقاس الصور (كل صورة تظهر كاملة)
+        }
+
+        // ضبط ارتفاع الكاروسيل: أطول صورة (بنسبة عرضها) هي اللي بتحدد الارتفاع
+        // الصور الأقصر بترتكز في النص — محدش بيتقص مهما كان مقاسه
+        function sizeHeroToImages() {
+            const car = document.getElementById('heroCarousel');
+            if (!car) return;
+            const width = car.clientWidth || 1;
+            let maxH = 0, loaded = 0;
+            const imgs = car.querySelectorAll('.hero-slide img');
+            if (!imgs.length) return;
+            const apply = () => {
+                if (maxH > 0) {
+                    // حد أقصى للارتفاع: 60% من الشاشة — صورة أطول من كده تظهر كاملة بس مصغرة
+                    const cap = Math.round(Math.min(window.innerHeight * 0.6, 560));
+                    car.style.setProperty('--hero-h', Math.min(maxH, cap) + 'px');
+                }
+            };
+            imgs.forEach(img => {
+                const measure = () => {
+                    // نسبة الصورة: العرض ÷ الارتفاع — نحسب ارتفاعها بعرض الكاروسيل الفعلي
+                    const ratio = (img.naturalWidth && img.naturalHeight) ? img.naturalWidth / img.naturalHeight : 0;
+                    if (ratio > 0) {
+                        const h = Math.round(width / ratio);
+                        if (h > maxH) { maxH = h; apply(); }
+                    }
+                    loaded++;
+                };
+                if (img.complete && img.naturalWidth) measure();
+                else { img.addEventListener('load', measure, { once: true }); img.addEventListener('error', () => { loaded++; }, { once: true }); }
+            });
+            // لو الشاشة اتغيرت (لفة الموبايل أو تكبير) → إعادة الحساب
+            if (!car.dataset.resized) {
+                car.dataset.resized = '1';
+                let resizeTimer;
+                window.addEventListener('resize', () => {
+                    clearTimeout(resizeTimer);
+                    resizeTimer = setTimeout(sizeHeroToImages, 200);
+                });
+            }
+            // إعادة الضبط عند تغيير الوضع الليلي/النهاري مش مطلوبة (الارتفاع من الصور بس)
         }
 
         // تحديث موضع الـ track والنقط
