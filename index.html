@@ -174,32 +174,44 @@
         .product-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
         @media (min-width: 600px) { .product-list { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); } }
         
-        .list-item { 
-            background: var(--card-bg); border: 1px solid var(--border-color); 
-            border-radius: 20px; padding: 12px; box-shadow: 0 2px 8px var(--shadow); 
-            display: flex; flex-direction: column; min-width: 0; 
-            will-change: transform; transform: translateZ(0);
+        /* ====== كارت الصنف — تصميم «الصورة البطل» ====== */
+        .list-item {
+            background: var(--card-bg); border: 1px solid var(--border-color);
+            border-radius: 20px; box-shadow: 0 2px 8px var(--shadow);
+            display: flex; flex-direction: column; min-width: 0;
+            will-change: transform; transform: translateZ(0); overflow: hidden;
         }
-        
-        .item-image-container { width: 100%; aspect-ratio: 1 / 1; background: var(--secondary-bg); border-radius: 15px; margin-bottom: 10px; display: flex; justify-content: center; align-items: center; overflow: hidden; position: relative; }
+
+        .item-image-container { width: 100%; aspect-ratio: 1 / 0.85; background: #fff; position: relative; display: flex; justify-content: center; align-items: center; overflow: hidden; }
         .item-image-container::before { content: ""; position: absolute; width: 24px; height: 24px; border: 3px solid var(--primary); border-bottom-color: transparent; border-radius: 50%; animation: img-spin 0.8s linear infinite; z-index: 0; }
         .item-image-container.loaded::before { display: none; }
-        .item-image { max-width: 90%; max-height: 90%; object-fit: contain; cursor: pointer; opacity: 0; transition: opacity 0.3s; position: relative; z-index: 1; }
+        .item-image { width: 100%; height: 100%; object-fit: cover; cursor: pointer; opacity: 0; transition: opacity 0.3s; position: relative; z-index: 1; }
         .item-image.loaded { opacity: 1; }
         @keyframes img-spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        /* التدرّج الغامق اللي مخلّي السعر يبان فوق الصورة */
+        .img-shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.62), transparent 55%); pointer-events: none; z-index: 2; }
+        /* القلب والشارة والسعر فوق الصورة */
+        .item-image-container .fav-btn { position: absolute; top: 8px; left: 8px; z-index: 3; background: rgba(255,255,255,0.94); border-color: rgba(0,0,0,0.08); box-shadow: 0 2px 6px rgba(0,0,0,0.12); }
+        .item-image-container .discount-badge { position: absolute; top: 8px; right: 8px; z-index: 3; margin-bottom: 0; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+        .price-on-img { position: absolute; bottom: 8px; right: 10px; z-index: 3; color: #fff; font-size: 17px; text-shadow: 0 1px 6px rgba(0,0,0,0.85), 0 0 2px rgba(0,0,0,0.9); }
+        .price-on-img s { opacity: 0.85; font-weight: normal; font-size: 13px; margin-left: 6px; text-shadow: 0 1px 4px rgba(0,0,0,0.8); }
+        .price-on-img b { font-weight: 800; }
 
-        .item-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 12px; min-width: 0; }
+        .item-body { display: flex; flex-direction: column; flex: 1; min-width: 0; padding: 10px 12px 12px; }
+        .item-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px; min-width: 0; }
         .item-info { flex: 1; text-align: right; word-break: break-word; min-width: 0; }
-        .item-name { font-weight: bold; color: var(--text-color); font-size: 14px; line-height: 1.3; display: block; }
-        .item-price { color: var(--primary); font-weight: bold; font-size: 16px; display: block; margin-top: 2px; }
+        .item-name { font-weight: bold; color: var(--text-color); font-size: 14px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 39px; overflow-wrap: break-word; }
+        .item-price { color: var(--primary); font-weight: bold; font-size: 16px; display: block; margin-top: 4px; }
         .item-price-old { color: #888; font-weight: normal; font-size: 14px; text-decoration: line-through; display: block; margin-top: 2px; }
         .item-price-final { color: #d32f2f; font-weight: bold; font-size: 18px; display: block; margin-top: 1px; }
-        .discount-badge { background: #d32f2f; color: #fff; font-size: 11px; padding: 3px 10px; border-radius: 12px; margin-bottom: 4px; font-weight: bold; display: inline-block; }
+        .discount-badge { background: #d32f2f; color: #fff; font-size: 11px; padding: 3px 10px; border-radius: 12px; margin-bottom: 6px; font-weight: bold; display: inline-block; }
         .fav-btn { flex-shrink: 0; background: var(--secondary-bg); border: 1px solid var(--border-color); border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; padding: 0; }
+        .offer-chip { display: inline-block; font-size: 11px; color: #ff6f00; background: #fff3e0; padding: 2px 8px; border-radius: 10px; margin: 4px 6px 0 0; font-weight: bold; }
+        body.dark .offer-chip { background: rgba(255,111,0,0.18); }
 
-        .item-footer { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
-        .qty-input { width: 100%; padding: 8px; text-align: center; border: 1px solid var(--border-color); border-radius: 12px; font-size: 14px; background: var(--input-bg); color: var(--text-color); -webkit-appearance: none; }
-        .add-btn { background: var(--primary); color: white; border: none; padding: 10px; border-radius: 12px; cursor: pointer; font-weight: bold; width: 100%; font-size: 14px; }
+        .item-footer { display: flex; gap: 8px; margin-top: auto; padding-top: 10px; }
+        .qty-input { width: 58px; flex-shrink: 0; padding: 8px 2px; text-align: center; border: 1px solid var(--border-color); border-radius: 12px; font-size: 14px; background: var(--input-bg); color: var(--text-color); -webkit-appearance: none; }
+        .add-btn { flex: 1; min-width: 0; background: var(--primary); color: white; border: none; padding: 10px 2px; border-radius: 12px; cursor: pointer; font-weight: bold; font-size: 14px; }
 
         #lightbox { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 10001; justify-content: center; align-items: center; cursor: zoom-out; }
         #lightbox.active { display: flex; }
@@ -353,7 +365,10 @@
             .logo-circle { width: 70px; height: 70px; }
             .nav-item { font-size: 11px; }
             .view-btn { padding: 8px 15px; font-size: 14px; }
-            .list-item { padding: 8px; }
+            .item-body { padding: 8px 8px 10px; }
+            .item-name { font-size: 13px; }
+            .qty-input { width: 52px; }
+            .add-btn { font-size: 13px; }
             .container { padding: 0 10px; }
         }
 
@@ -890,30 +905,48 @@
         const showBestsellers = () => { currentProducts = bestsellerProducts; setActiveButton("btnBestsellers"); silentSearchTerm = ''; resetPagination(); filterProducts(); };
 
         // بناء HTML لبطاقة واحدة (مستخرجة عشان تتعد استخدامها في الـ pagination)
+        // تصميم «الصورة البطل»: الصورة بتملى أعلى الكارت والقلب والشارة والسعر فوقها
         function buildProductCard(p, isOffer, isMeds, isBestseller) {
-            let priceBlock = `<span class="item-price">${p.price} ج.م</span>`;
+            // السعر اللي بيتم الشراء بيه + نص السعر اللي بيظهر جوه الصورة
             let cartPrice = p.price;
+            let imgPrice = `<b>${p.price} ج.م</b>`;
+            let badge = '';          // شارة فوق الصورة (خصم/عرض/الأكثر مبيعاً)
+            let infoPrice = '';      // سعر إضافي تحت الاسم (للصنف اللي مش ضمن قسمه)
             if (isMeds && p.discount && p.discount > 0) {
                 const finalPrice = Math.round(p.price * (1 - p.discount/100) * 100) / 100;
                 cartPrice = finalPrice;
-                priceBlock = `<span class="item-price"><span class="discount-badge">خصم ${p.discount}%</span><span class="item-price-old">${p.price} ج.م</span><span class="item-price-final">${finalPrice} ج.م</span></span>`;
+                badge = `<span class="discount-badge">خصم ${p.discount}%</span>`;
+                imgPrice = `<s>${p.price} ج.م</s><b>${finalPrice} ج.م</b>`;
             }
             if (isOffer && p.offer_price != null && p.offer_price > 0 && p.offer_price < p.price) {
                 cartPrice = p.offer_price;
-                priceBlock = `<span class="item-price"><span class="discount-badge">عرض الأسبوع</span><span class="item-price-old">${p.price} ج.م</span><span class="item-price-final">${p.offer_price} ج.م</span></span>`;
+                badge = `<span class="discount-badge">عرض الأسبوع</span>`;
+                imgPrice = `<s>${p.price} ج.م</s><b>${p.offer_price} ج.م</b>`;
             }
             if (isBestseller && p.bestseller_price != null && p.bestseller_price > 0) {
                 cartPrice = p.bestseller_price;
-                if (p.bestseller_price < p.price) {
-                    priceBlock = `<span class="item-price"><span class="discount-badge" style="background:#6a1b9a;">الأكثر مبيعاً</span><span class="item-price-old">${p.price} ج.م</span><span class="item-price-final">${p.bestseller_price} ج.م</span></span>`;
-                } else {
-                    priceBlock = `<span class="item-price"><span class="discount-badge" style="background:#6a1b9a;">الأكثر مبيعاً</span><span class="item-price-final">${p.bestseller_price} ج.م</span></span>`;
+                badge = `<span class="discount-badge" style="background:#6a1b9a;">الأكثر مبيعاً</span>`;
+                imgPrice = (p.bestseller_price < p.price) ? `<s>${p.price} ج.م</s>` : '';
+                imgPrice += `<b>${p.bestseller_price} ج.م</b>`;
+            }
+            // لو الصنف معروض خارج قسمه (تبويب «كل الأصناف»): منغير شارة القسم، بس بنوضّح حالته الحقيقية
+            if (!isOffer && !isMeds && !isBestseller) {
+                if (p.is_offer && p.offer_price != null && p.offer_price > 0 && p.offer_price < p.price) {
+                    infoPrice = `<span class="offer-chip">عرض: ${p.offer_price} ج.م</span>`;
+                } else if (p.is_bestseller && p.bestseller_price != null && p.bestseller_price > 0 && p.bestseller_price < p.price) {
+                    infoPrice = `<span class="offer-chip" style="color:#6a1b9a; background:rgba(106,27,154,0.10);">الأكثر مبيعاً: ${p.bestseller_price} ج.م</span>`;
                 }
             }
-            if (!isOffer && !isMeds && !isBestseller && p.is_offer && p.offer_price != null && p.offer_price > 0 && p.offer_price < p.price) {
-                priceBlock = `<span class="item-price">${p.price} ج.م <span style="font-size:11px; color:#ff6f00; background:#fff3e0; padding:2px 8px; border-radius:10px; margin-right:4px; font-weight:bold;">عرض: ${p.offer_price} ج.م</span></span>`;
-            }
-            return `<div class="list-item card-hidden">${(!isHidingImages && p.image_url) ? `<div class="item-image-container"><img src="${p.image_url}" class="item-image" loading="lazy" onload="this.classList.add('loaded');this.parentNode.classList.add('loaded');" onclick="openLightbox('${p.image_url}')"></div>` : ''}<div class="item-header"><div class="item-info"><span class="item-name">${p.name}</span>${priceBlock}</div><button class="fav-btn" onclick="toggleFavorite('${p.name}', ${cartPrice}, this)">${favorites.some(f=>f.name===p.name)?'❤️':'🤍'}</button></div><div class="item-footer"><input type="number" class="qty-input" id="qty_${p.id}" placeholder="0" min="1"><button class="add-btn" onclick="addToCart('${p.name}', ${cartPrice}, 'qty_${p.id}', this)">إضافة للسلة</button></div></div>`;
+            const showImg = !isHidingImages && p.image_url;
+            const isFav = favorites.some(f=>f.name===p.name);
+            const safeName = String(p.name).replace(/'/g,"\\'");
+            return `<div class="list-item card-hidden">` +
+                (showImg ? `<div class="item-image-container"><img src="${p.image_url}" class="item-image" loading="lazy" onload="this.classList.add('loaded');this.parentNode.classList.add('loaded');" onclick="openLightbox('${p.image_url}')"><div class="img-shade"></div>${badge}<div class="price-on-img">${imgPrice}</div><button class="fav-btn" onclick="toggleFavorite('${safeName}', ${cartPrice}, this)">${isFav?'❤️':'🤍'}</button></div>` : '') +
+                `<div class="item-body">` +
+                (showImg ? '' : `<div class="item-header"><div class="item-info">${badge}<span class="item-name">${p.name}</span><span class="item-price">${cartPrice} ج.م</span>${infoPrice}</div><button class="fav-btn" onclick="toggleFavorite('${safeName}', ${cartPrice}, this)">${isFav?'❤️':'🤍'}</button></div>`) +
+                (showImg ? `<span class="item-name">${p.name}</span>${infoPrice}` : '') +
+                `<div class="item-footer"><input type="number" class="qty-input" id="qty_${p.id}" placeholder="0" min="1"><button class="add-btn" onclick="addToCart('${safeName}', ${cartPrice}, 'qty_${p.id}', this)">إضافة للسلة</button></div>` +
+                `</div></div>`;
         }
 
         // تفعيل الأنيميشن على بطاقات جديدة (الـ tilt + staggered fade-in)
@@ -1051,8 +1084,7 @@
         function renderFavorites() {
             let d = document.getElementById('favoritesList');
             if(!favorites.length){d.innerHTML='<p style="text-align:center;color:var(--primary);">المفضلة فارغة.</p>';return;}
-            d.innerHTML = sortProductsByName([...favorites]).map(p => `<div class="list-item card-hidden"><div class="item-header"><div class="item-info"><span class="item-name">${p.name}</span><span class="item-price">${p.price} ج.م</span></div><button class="fav-btn" onclick="toggleFavorite('${p.name}', ${p.price}, this)">❤️</button></div><div class="item-footer"><input type="number" class="qty-input" min="1" id="fq${p.name.replace(/\s/g,'')}" placeholder="0"><button class="add-btn" onclick="addToCart('${p.name}', ${p.price}, 'fq${p.name.replace(/\s/g,'')}', this)">إضافة للسلة</button></div></div>`).join('');
-            const fcards = d.querySelectorAll('.list-item.card-hidden');
+            d.innerHTML = sortProductsByName([...favorites]).map(p => { const sid = p.name.replace(/\s|\./g,''); const safeName = String(p.name).replace(/'/g,"\\'"); return `<div class="list-item card-hidden"><div class="item-body"><div class="item-header"><div class="item-info"><span class="item-name">${p.name}</span><span class="item-price">${p.price} ج.م</span></div><button class="fav-btn" onclick="toggleFavorite('${safeName}', ${p.price}, this)">❤️</button></div><div class="item-footer"><input type="number" class="qty-input" min="1" id="fq${sid}" placeholder="0"><button class="add-btn" onclick="addToCart('${safeName}', ${p.price}, 'fq${sid}', this)">إضافة للسلة</button></div></div></div>`; }).join('');            const fcards = d.querySelectorAll('.list-item.card-hidden');
             fcards.forEach((c, i) => setTimeout(()=>{c.classList.remove('card-hidden');c.classList.add('card-visible');}, Math.min(i*50,400)));
         }
 
