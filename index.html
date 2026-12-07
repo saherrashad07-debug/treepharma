@@ -110,28 +110,7 @@
         .theme-toggle { background: var(--secondary-bg); border: 1px solid var(--border-color); width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; transition: transform 0.2s; }
         .theme-toggle:active { transform: scale(0.95); }
 
-        /* ====== Hero (المربع الأخضر فيه اللوجو + النص) ====== */
-        .hero-section {
-            background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
-            border-radius: 24px;
-            padding: 30px 25px;
-            margin: 15px 20px;
-            display: flex; align-items: center; justify-content: space-between; gap: 20px;
-            position: relative; overflow: hidden;
-            box-shadow: 0 10px 30px rgba(0,105,92,0.2);
-        }
-        .hero-content { flex: 1; min-width: 0; z-index: 2; }
-        .hero-title { margin: 0 0 10px; font-size: clamp(22px, 5vw, 34px); font-weight: 800; color: #fff; line-height: 1.3; }
-        .hero-subtitle { margin: 0 0 15px; font-size: clamp(13px, 3vw, 16px); color: rgba(255,255,255,0.9); line-height: 1.5; }
-        .hero-btn { background: rgba(255,255,255,0.2); color: #fff; border: 1px solid rgba(255,255,255,0.4); padding: 10px 20px; border-radius: 50px; font-size: 14px; font-weight: 600; cursor: pointer; backdrop-filter: blur(5px); transition: background 0.2s; }
-        .hero-btn:hover { background: rgba(255,255,255,0.3); }
-        .hero-logo { width: 100px; height: 100px; background: rgba(255,255,255,0.95); border-radius: 20px; display: flex; justify-content: center; align-items: center; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.15); padding: 12px; flex-shrink: 0; z-index: 2; }
-        .hero-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
-        .hero-deco { position: absolute; font-size: 120px; color: rgba(255,255,255,0.08); font-weight: 800; line-height: 1; pointer-events: none; user-select: none; }
-        .hero-deco-1 { top: -30px; left: -10px; }
-        .hero-deco-2 { bottom: -40px; left: 90px; font-size: 70px; color: rgba(255,255,255,0.12); }
-
-        /* ====== كاروسيل صور الواجهة (يحل محل الهيرو لما يكون فيه صور) ====== */
+        /* ====== كاروسيل صور الواجهة (واجهة الموقع الأساسية) ====== */
         /* الصورة تظهر كاملة مهما كان مقاسها: مفيش ارتفاع ثابت — الكاروسيل بياخد ارتفاع أطول صورة */
         #heroCarousel { display: none; margin: 15px 20px; position: relative; border-radius: 24px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,105,92,0.2); background: var(--secondary-bg); }
         #heroCarousel.visible { display: block; }
@@ -166,15 +145,11 @@
             .header-search { grid-area: search; flex-basis: auto; max-width: none; order: 0; }
             .header-search .search-input { padding: 11px 16px 11px 42px; font-size: 14px; }
             .header-title { font-size: 22px; }
-            .hero-section { margin: 12px 10px; padding: 22px 18px; flex-direction: column; text-align: center; }
-            .hero-logo { width: 80px; height: 80px; order: -1; }
-            .hero-deco { display: none; }
-            .hero-btn { font-size: 13px; padding: 9px 18px; }
+            #heroCarousel { margin: 12px 10px; border-radius: 18px; }
             .top-bar { font-size: 12px; padding: 6px 12px; }
         }
 
         .container { max-width: 1200px; margin: 20px auto; padding: 0 20px; }
-        .search-container { margin-bottom: 20px; text-align: center; }
         .search-input { width: 100%; max-width: 500px; padding: 14px; font-size: 16px; border: 2px solid var(--primary); border-radius: 50px; box-shadow: 0 2px 10px var(--shadow); background: var(--input-bg); color: var(--text-color); -webkit-appearance: none; }
         .search-input::placeholder { color: var(--primary); opacity: 0.5; }
         .search-input:focus { outline: none; }
@@ -195,8 +170,7 @@
         @keyframes drawStroke { from { stroke-dashoffset: 300; } to { stroke-dashoffset: 0; } }
         @media (prefers-reduced-motion: reduce) { .view-btn.active .view-art .ink { animation: none; } }
         .view-btn:active { transform: scale(0.95); }
-        .catalog-btn { background: var(--primary); color: #fff; border: none; padding: 12px 20px; border-radius: 50px; cursor: pointer; font-size: 16px; font-weight: bold; margin-top: 15px; width: 100%; max-width: 500px; }
-        
+
         .product-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
         @media (min-width: 600px) { .product-list { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); } }
         
@@ -387,26 +361,7 @@
            الأنيميشن — كله transform/opacity فقط (GPU accelerated)
            ========================================================= */
 
-        /* #1 Hero Fade-in + Slide */
-        .hero-section { will-change: transform, opacity; }
-        .hero-section.anim-in { animation: heroFade 0.8s cubic-bezier(0.22,1,0.36,1) both; }
-        .hero-content > * { opacity: 0; will-change: transform, opacity; }
-        .hero-content > .hero-title { animation: slideUp 0.6s cubic-bezier(0.22,1,0.36,1) 0.25s forwards; }
-        .hero-content > .hero-subtitle { animation: slideUp 0.6s cubic-bezier(0.22,1,0.36,1) 0.45s forwards; }
-        .hero-content > .hero-btn { animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1) 0.7s forwards; }
-        .hero-logo { opacity: 0; animation: slideFromRight 0.7s cubic-bezier(0.22,1,0.36,1) 0.35s forwards; will-change: transform, opacity; }
-        .hero-deco { opacity: 0; animation: fadeIn 1s ease 1s forwards; }
-        @keyframes heroFade { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
-        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes slideFromRight { from { opacity: 0; transform: translateX(40px) rotate(3deg); } to { opacity: 1; transform: translateX(0) rotate(0); } }
-        @keyframes popIn { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-
-        /* #2 Typewriter cursor */
-        .hero-title.typing::after { content: '|'; animation: blink 0.8s step-end infinite; opacity: 0.7; margin-right: 2px; }
-        @keyframes blink { 50% { opacity: 0; } }
-
-        /* #3 Staggered Cards */
+        /* #2 Staggered Cards */
         .list-item { will-change: transform, opacity; }
         .list-item.card-hidden { opacity: 0; transform: translateY(24px); }
         .list-item.card-visible { transition: transform 0.45s cubic-bezier(0.22,1,0.36,1), opacity 0.45s ease; opacity: 1; transform: translateY(0); }
@@ -466,20 +421,7 @@
         </div>
     </header>
 
-    <section class="hero-section" id="heroSection">
-        <div class="hero-content">
-            <h2 class="hero-title">كل مستلزماتك الطبية.. في مكان واحد</h2>
-            <p class="hero-subtitle">مستلزمات طبية مختارة بعناية لكل احتياجاتك</p>
-            <button class="hero-btn" onclick="document.getElementById('view-home').scrollIntoView({behavior:'smooth'})">تسوّق الآن</button>
-        </div>
-        <div class="hero-logo">
-            <img src="logo.jpg.jpg" alt="Tree Pharma">
-        </div>
-        <span class="hero-deco hero-deco-1">+</span>
-        <span class="hero-deco hero-deco-2">+</span>
-    </section>
-
-    <!-- كاروسيل صور الواجهة: يظهر مكان الهيرو الأخضر لما الأدمن يرفع صور -->
+    <!-- كاروسيل صور الواجهة: واجهة الموقع الأساسية (الأدمن بيرفع الصور من قسم المخزن) -->
     <div id="heroCarousel">
         <div class="hero-slides-track" id="heroSlidesTrack"></div>
         <button class="hero-arrow prev" onclick="heroPrev()" aria-label="السابق">›</button>
@@ -691,7 +633,7 @@
                     <!-- ====== إدارة صور الواجهة (الكاروسيل) ====== -->
                     <div class="admin-box" style="border: 2px solid #00897b;">
                         <h3 style="color:#00897b;"><span class="icon" style="background:#00897b">🖼️</span> صور الواجهة (الكاروسيل)</h3>
-                        <p style="font-size:14px; color:var(--text-color); margin-bottom:15px;">الصور اللي بترفعها هنا بتظهر مكان المربع الأخضر في أعلى الموقع، بتتقلب كل ثانيتين. لما العميل يدوس على صورة، الموقع بيعرضله الأصناف اللي ليها علاقة بيها (زي إنه كتب كلمة البحث بنفسه، بس من غير ما يحس). الصورة مقاسها الأفضل يكون عرضي (مثال: 1200×500).</p>
+                        <p style="font-size:14px; color:var(--text-color); margin-bottom:15px;">الصور اللي بترفعها هنا بتظهر في الكاروسيل في أعلى الموقع (واجهة الموقع الأساسية)، بتتقلب كل ثانيتين. لما العميل يدوس على صورة، الموقع بيعرضله الأصناف اللي ليها علاقة بيها (زي إنه كتب كلمة البحث بنفسه، بس من غير ما يحس). الصورة مقاسها الأفضل يكون عرضي (مثال: 1200×500).</p>
                         <input type="file" id="heroImageInput" class="admin-input" accept="image/*">
                         <input type="text" id="heroKeywordInput" class="admin-input" placeholder="عنوان الصورة (اختياري): مثال — جوانتي">
                         <select id="heroCategorySelect" class="admin-input">
@@ -725,9 +667,6 @@
 
         <div id="view-home" class="view">
             <div id="homeContent" style="display:none;">
-                <div class="search-container">
-                    <button class="catalog-btn" onclick="printCatalog()">تحميل قائمة الأسعار</button>
-                </div>
                 <div class="view-buttons">
                     <button class="view-btn" id="btnAll" onclick="showAllProducts()">
                         <svg class="view-art" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g class="ink" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="22" width="44" height="32" rx="6"/><path d="M24 22v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6"/><path d="M32 28v12M26 34h12"/></g></svg>
@@ -738,7 +677,7 @@
                         <span>الأدوية</span>
                     </button>
                     <button class="view-btn" id="btnOffers" onclick="showWeeklyOffers()">
-                        <svg class="view-art" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g class="ink" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M32 8l6 4 7-1 2 7 6 4-3 6 3 6-6 4-2 7-7-1-6 4-6-4-7 1-2-7-6-4 3-6-3-6 6-4 2-7 7 1z"/><path d="M24 26l14 14M38 26l-14 14" stroke-width="3.4"/></g></svg>
+                        <svg class="view-art" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g class="ink" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M32 8l6 4 7-1 2 7 6 4-3 6 3 6-6 4-2 7-7-1-6 4-6-4-7 1-2-7-6-4 3-6-3-6 6-4 2-7 7 1z"/><path d="M23 41L41 23" stroke-width="3.2"/><circle cx="24" cy="24" r="4"/><circle cx="40" cy="40" r="4"/></g></svg>
                         <span>العرض الأسبوعي</span>
                     </button>
                     <button class="view-btn active" id="btnBestsellers" onclick="showBestsellers()">
@@ -1122,30 +1061,6 @@
         // عشان شريط تنقل الأدمن (الثابت) ما يغطيش زر "رفع الصور" أو أي حاجة في آخر الصفحة.
         window.onload = async function() {
             loadBanner();
-            // #1 Hero Fade-in + #2 Typewriter
-            const hero = document.querySelector('.hero-section');
-            if (hero && window.location.hash !== '#admin') {
-                hero.classList.add('anim-in');
-                const titleEl = hero.querySelector('.hero-title');
-                if (titleEl && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                    const fullText = titleEl.textContent.trim();
-                    titleEl.textContent = '';
-                    titleEl.classList.add('typing');
-                    let i = 0;
-                    setTimeout(() => {
-                        const type = () => {
-                            if (i < fullText.length) {
-                                titleEl.textContent = fullText.slice(0, i+1);
-                                i++;
-                                setTimeout(type, 45);
-                            } else {
-                                setTimeout(() => titleEl.classList.remove('typing'), 1500);
-                            }
-                        };
-                        type();
-                    }, 400);
-                }
-            }
             if (window.location.hash === '#admin') {
                 document.getElementById('view-admin').style.display = 'block';
                 document.getElementById('view-home').style.display = 'none';
@@ -1172,8 +1087,8 @@
         /* =========================================================
            ====== كاروسيل صور الواجهة (Hero Carousel) ======
            الصور بيرفعها الأدمن من قسم المخزن، بتتخزن في جدول hero_slides
-           لو مفيش صور → الكاروسيل يختفي والمربع الأخضر يفضل موجود
-           لو فيه صور → الكاروسيل يظهر مكان المربع الأخضر
+           لو مفيش صور → الكاروسيل يختفي (مفيش مربع أخضر خالص دلوقتي)
+           لو فيه صور → الكاروسيل يظهر كواجهة للموقع
            الدوس على صورة → بحث صامت (العميل ما يحسش إنه عمل بحث)
            ========================================================= */
         const HERO_SLIDE_MS = 2000;  // كل صورة بتقعد ثانيتين
@@ -1189,30 +1104,27 @@
         async function loadHeroSlides() {
             try {
                 const { data, error } = await sb.from('hero_slides').select('*').eq('is_active', true).order('display_order', { ascending: true });
-                if (error) return;  // لو الجدول مش موجود بعد (SQL ما اتنفذش) → سكوت، المربع الأخضر يفضل
+                if (error) return;  // لو الجدول مش موجود بعد (SQL ما اتنفذش) → سكوت
                 heroSlides = (data || []).filter(s => s.image_url);
                 renderHeroCarousel();
-            } catch (e) { /* أي خطأ → المربع الأخضر يفضل ظاهر */ }
+            } catch (e) { /* أي خطأ → مفيش كاروسيل */ }
         }
 
-        // بناء الكاروسيل: يظهر لو فيه صور، ويخفي المربع الأخضر
+        // بناء الكاروسيل: يظهر لو فيه صور (واجهة الموقع الأساسية)
         function renderHeroCarousel() {
             const car = document.getElementById('heroCarousel');
             const track = document.getElementById('heroSlidesTrack');
             const dots = document.getElementById('heroDots');
-            const heroBox = document.getElementById('heroSection');
             if (!car || !track) return;
             if (!heroSlides.length) {
-                // مفيش صور → الكاروسيل يختفي والمربع الأخضر يرجع
+                // مفيش صور → الكاروسيل يختفي (مفيش مربع أخضر خالص دلوقتي)
                 car.classList.remove('visible');
                 car.style.removeProperty('--hero-h');  // مسح الارتفاع المحسوب
-                if (heroBox) heroBox.style.display = '';
                 stopHeroTimer();
                 return;
             }
-            // فيه صور → الكاروسيل يظهر والمربع الأخضر يختفي
+            // فيه صور → الكاروسيل يظهر كواجهة للموقع
             car.classList.add('visible');
-            if (heroBox) heroBox.style.display = 'none';
             heroIndex = 0;
             track.innerHTML = heroSlides.map((s, i) => {
                 const clickable = (s.category || s.search_keyword) ? '' : 'is-decor';
@@ -1563,27 +1475,6 @@
             let n=document.getElementById('clientName').value,a=document.getElementById('clientAddress').value,p=document.getElementById('clientPhone').value,m=document.querySelector('input[name="paymentMethod"]:checked').value,notes=document.getElementById('orderNotes').value;
             if(!cart.length){showToast("السلة فارغة","error");return;} let t=0,r=''; sortProductsByName([...cart]).forEach(i=>{let x=i.price*i.qty;t+=x;r+=`<tr><td>${i.name}</td><td>${i.qty}</td><td>${i.price}</td><td>${x}</td></tr>`;});
             let w=window.open('','_blank'); w.document.write(`<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>فاتورة</title><style>body{font-family:Tajawal,sans-serif;padding:20px;max-width:800px;margin:auto;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #ddd;padding:8px;text-align:center;}th{background:#00695c;color:#fff;}.total{text-align:left;font-weight:bold;color:#00695c;}.notes{background:#f4f7f6;padding:10px;border-radius:8px;margin-top:15px;}</style></head><body><h1 style="color:#00695c;">Tree Pharma</h1><h3>العميل: ${n} - ${p}</h3><p>العنوان: ${a}</p><p>التاريخ: ${new Date().toLocaleDateString('en-GB')}</p><p style="background:#e0f2f1;padding:10px;border-radius:8px;">طريقة الدفع: ${m}</p>${notes?`<div class="notes"><strong>ملاحظات:</strong> ${notes}</div>`:''}<table><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>${r}</table><h2 class="total">الإجمالي: ${t} ج.م</h2><script>window.print()<\/script></body></html>`); w.document.close();
-        }
-        function printCatalog() {
-            if(!allProducts.length && !medsProducts.length && !offerProducts.length){showToast("لا توجد أصناف","error");return;}
-            // المستلزمات الطبية (بدون تكرار العروض)
-            let rows = allProducts.map(p=>{
-                if(p.is_offer && p.offer_price){return `<tr><td>${p.name}</td><td>${p.price} ج.م</td><td>عرض: ${p.offer_price} ج.م</td></tr>`;}
-                return `<tr><td>${p.name}</td><td>${p.price} ج.م</td><td>—</td></tr>`;
-            }).join('');
-            // الأدوية
-            let medsRows = medsProducts.map(p=>{
-                if(p.discount && p.discount>0){const fp=Math.round(p.price*(1-p.discount/100)*100)/100; return `<tr><td>${p.name}</td><td><s>${p.price}</s> ${fp} ج.م</td><td>${p.discount}%</td></tr>`;}
-                return `<tr><td>${p.name}</td><td>${p.price} ج.م</td><td>—</td></tr>`;
-            }).join('');
-            // العروض الأسبوعية
-            let offersRows = offerProducts.map(p=>`<tr><td>${p.name}</td><td><s>${p.price}</s> → ${p.offer_price} ج.م</td></tr>`).join('');
-            let h=`<html dir="rtl"><head><style>body{font-family:Tajawal,sans-serif;padding:20px;}table{width:100%;border-collapse:collapse;margin-top:10px;}th,td{border:1px solid #ddd;padding:8px;text-align:center;}th{background:#00695c;color:#fff;}h2{color:#004d40;margin-top:25px;border-bottom:2px solid #00695c;padding-bottom:5px;}h2.offers{color:#ff6f00;border-color:#ff6f00;}</style></head><body><h1 style="text-align:center;color:#00695c;">قائمة أسعار Tree Pharma</h1>`;
-            if(allProducts.length){h+=`<h2>المستلزمات الطبية</h2><table><tr><th>الصنف</th><th>السعر</th><th>الخصم/العرض</th></tr>${rows}</table>`;}
-            if(medsProducts.length){h+=`<h2>الأدوية</h2><table><tr><th>الصنف</th><th>السعر</th><th>الخصم</th></tr>${medsRows}</table>`;}
-            if(offerProducts.length){h+=`<h2 class="offers">🏷️ عروض الأسبوع</h2><table><tr><th>الصنف</th><th>السعر (الأصلي ← العرض)</th></tr>${offersRows}</table>`;}
-            h+=`</body></html>`;
-            let w=window.open('','_blank'); w.document.write(h); w.document.close(); setTimeout(()=>w.print(),500);
         }
 
         // ====== تبديل أقسام لوحة الأدمن (الرئيسية - المبيعات - المخزن) ======
