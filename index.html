@@ -178,9 +178,22 @@
         .search-input { width: 100%; max-width: 500px; padding: 14px; font-size: 16px; border: 2px solid var(--primary); border-radius: 50px; box-shadow: 0 2px 10px var(--shadow); background: var(--input-bg); color: var(--text-color); -webkit-appearance: none; }
         .search-input::placeholder { color: var(--primary); opacity: 0.5; }
         .search-input:focus { outline: none; }
-        .view-buttons { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
-        .view-btn { background: var(--card-bg); color: var(--primary); border: 2px solid var(--primary); padding: 10px 20px; border-radius: 50px; cursor: pointer; font-size: 15px; font-weight: bold; transition: transform 0.1s; }
-        .view-btn.active { background: var(--primary); color: #fff; }
+        .view-buttons { display: flex; justify-content: center; gap: 14px; margin-bottom: 20px; }
+        /* ====== زراير الأقسام: رسمات خطية مرسومة (زي المحاكي - الشكل ٥) ====== */
+        .view-btn {
+            background: none; border: none; padding: 4px 2px; cursor: pointer; font-family: inherit;
+            display: flex; flex-direction: column; align-items: center; gap: 7px; flex: 1; max-width: 110px; min-width: 0;
+            color: var(--text-color); opacity: 0.55;
+            transition: opacity 0.25s, color 0.25s, transform 0.1s;
+        }
+        .view-btn .view-art { width: 52px; height: 52px; display: block; }
+        .view-btn .view-art .ink { stroke-dasharray: 300; stroke-dashoffset: 0; }
+        .view-btn span { font-size: 13.5px; font-weight: 700; }
+        .view-btn.active { color: var(--primary); opacity: 1; }
+        /* القسم الفعّال: الرسمة بتترسم خط خط قدام العميل */
+        .view-btn.active .view-art .ink { animation: drawStroke 1.1s ease forwards; }
+        @keyframes drawStroke { from { stroke-dashoffset: 300; } to { stroke-dashoffset: 0; } }
+        @media (prefers-reduced-motion: reduce) { .view-btn.active .view-art .ink { animation: none; } }
         .view-btn:active { transform: scale(0.95); }
         .catalog-btn { background: var(--primary); color: #fff; border: none; padding: 12px 20px; border-radius: 50px; cursor: pointer; font-size: 16px; font-weight: bold; margin-top: 15px; width: 100%; max-width: 500px; }
         
@@ -445,7 +458,7 @@
             <h1 class="header-title">Tree Pharma</h1>
         </div>
         <div class="header-search">
-            <input type="text" id="searchInput" class="search-input" placeholder="ابحث عن اسم المنتج..." oninput="filterProducts()">
+            <input type="text" id="searchInput" class="search-input" placeholder="ابحث في كل الأقسام..." oninput="filterProducts()">
         </div>
         <div class="header-actions">
             <button id="installAppBtn" class="install-btn">تحميل الابليكشن</button>
@@ -716,10 +729,22 @@
                     <button class="catalog-btn" onclick="printCatalog()">تحميل قائمة الأسعار</button>
                 </div>
                 <div class="view-buttons">
-                    <button class="view-btn" id="btnAll" onclick="showAllProducts()">المستلزمات</button>
-                    <button class="view-btn" id="btnMeds" onclick="showMedicines()">الأدوية</button>
-                    <button class="view-btn" id="btnOffers" onclick="showWeeklyOffers()">العرض الأسبوعي</button>
-                    <button class="view-btn active" id="btnBestsellers" onclick="showBestsellers()">الأكثر مبيعاً</button>
+                    <button class="view-btn" id="btnAll" onclick="showAllProducts()">
+                        <svg class="view-art" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g class="ink" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="22" width="44" height="32" rx="6"/><path d="M24 22v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6"/><path d="M32 28v12M26 34h12"/></g></svg>
+                        <span>المستلزمات</span>
+                    </button>
+                    <button class="view-btn" id="btnMeds" onclick="showMedicines()">
+                        <svg class="view-art" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g class="ink" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M26 10h12"/><path d="M24 10v6c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-6"/><path d="M22 18h20c2.2 0 4 1.8 4 4v26c0 3.3-2.7 6-6 6H24c-3.3 0-6-2.7-6-6V22c0-2.2 1.8-4 4-4z"/><path d="M18 36h28"/><ellipse cx="44" cy="46" rx="6" ry="6" transform="rotate(45 44 46)"/><path d="M40.5 42.5l7 7" stroke-width="4"/></g></svg>
+                        <span>الأدوية</span>
+                    </button>
+                    <button class="view-btn" id="btnOffers" onclick="showWeeklyOffers()">
+                        <svg class="view-art" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g class="ink" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M32 8l6 4 7-1 2 7 6 4-3 6 3 6-6 4-2 7-7-1-6 4-6-4-7 1-2-7-6-4 3-6-3-6 6-4 2-7 7 1z"/><path d="M24 26l14 14M38 26l-14 14" stroke-width="3.4"/></g></svg>
+                        <span>العرض الأسبوعي</span>
+                    </button>
+                    <button class="view-btn active" id="btnBestsellers" onclick="showBestsellers()">
+                        <svg class="view-art" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g class="ink" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 12h28v8c0 8-6 12-10 14v8"/><path d="M22 12v14c0 5.5 4.5 10 10 10s10-4.5 10-10V12"/><path d="M28 46h8M26 52h12M24 58h16"/></g></svg>
+                        <span>الأكثر مبيعاً</span>
+                    </button>
                 </div>
                 <div class="product-list" id="productList"><p style="text-align:center; color:var(--primary);">جاري تحميل الأصناف...</p></div>
             </div>
@@ -987,8 +1012,33 @@
             if (typed.trim()) silentSearchTerm = '';
             const s = (typed || silentSearchTerm || '').toLowerCase();
             let l = document.getElementById('productList');
+
+            // ====== البحث الشامل: لو العميل كتب في خانة البحث، ندور في كل الأقسام ======
+            // (مش في القسم المفتوح بس — لو فاتح "المستلزمات" وكتب اسم دواء، الدواء يظهر)
+            if (typed.trim()) {
+                const everything = [...allProducts, ...medsProducts];
+                const seenNames = new Set();
+                const pool = everything.filter(p => {
+                    if (!p.name) return false;
+                    const n = normalizeArabic(p.name);
+                    if (seenNames.has(n)) return false;
+                    seenNames.add(n);
+                    return normalizeArabic(p.name).includes(normalizeArabic(typed));
+                });
+                if (!pool.length) {
+                    l.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;background:var(--card-bg);border-radius:20px;border:1px solid var(--border-color);"><p style="color:#d32f2f;font-size:18px;font-weight:bold;">عذراً، لم نجد "${typed.trim()}"</p><a href="https://wa.me/201274906271?text=${encodeURIComponent('طلب صنف: '+typed.trim())}" target="_blank" style="background:#25D366;color:#fff;padding:12px 25px;border-radius:50px;display:inline-block;margin-top:15px;font-weight:bold;text-decoration:none;">اطلبه عبر واتساب</a></div>`;
+                    return;
+                }
+                // كل صنف بياخد السعر والعلامة بتوعه هو (دواء بخصمه / صنف عرض بعرضه / الأكثر مبيعاً بسعره الخاص)
+                currentDisplayList = sortProductsByName(pool);
+                loadedCount = 0;
+                renderSearchPage(l);
+                return;
+            }
+
+            // ====== بدون كتابة: عرض القسم المفتوح عادي (أو البحث الصامت جوه القسم) ======
             if (!currentProducts.length) { l.innerHTML = '<p style="text-align:center; color:var(--primary);">لا توجد أصناف.</p>'; return; }
-            let f = sortProductsByName(currentProducts.filter(p => p.name && (typed.trim() ? p.name.toLowerCase().includes(s) : matchesSilent(p.name, silentSearchTerm))));
+            let f = sortProductsByName(currentProducts.filter(p => p.name && matchesSilent(p.name, silentSearchTerm)));
             // لو البحث الصامت مالقاش نتيجة: رسالة عادية بدون كشف إن فيه بحث حصل
             if (!f.length) {
                 if (typed.trim()) {
@@ -1021,6 +1071,32 @@
                 moreBtn.style.cssText = 'grid-column:1/-1; margin:20px auto; display:block; background:var(--primary); color:#fff; padding:14px 40px; border-radius:50px; font-size:15px; font-weight:bold; border:none; cursor:pointer;';
                 moreBtn.innerHTML = `⬇️ عرض المزيد (${remaining} صنف متبقي)`;
                 moreBtn.onclick = () => { moreBtn.remove(); renderProductPage(l, isOffer, isMeds, isBestseller); };
+                l.appendChild(moreBtn);
+            }
+        }
+
+        // ====== عرض نتايج البحث الشامل ======
+        // زي renderProductPage بالظبط، بس كل صنف بياخد السعر والعلامة بتوعه هو
+        // (دواء بخصمه / صنف عرض بعرضه / الأكثر مبيعاً بسعره الخاص) مش بتوع القسم المفتوح
+        function renderSearchPage(l) {
+            const slice = currentDisplayList.slice(0, loadedCount + ITEMS_PER_PAGE);
+            l.innerHTML = slice.map(p => {
+                const isMedsP = p.category === 'meds';
+                const isOfferP = !isMedsP && p.is_offer === true && p.offer_price != null && p.offer_price > 0 && p.offer_price < p.price;
+                const isBestP = !isMedsP && !isOfferP && p.is_bestseller === true && p.bestseller_price != null && p.bestseller_price > 0;
+                return buildProductCard(p, isOfferP, isMedsP, isBestP);
+            }).join('');
+            loadedCount = slice.length;
+            animateCards(l, 0);
+            l.insertAdjacentHTML('beforeend', `<div style="grid-column:1/-1;text-align:center;padding:6px 10px;font-size:13px;color:var(--primary);opacity:0.75;">🔎 نتايج البحث من كل الأقسام (${currentDisplayList.length} صنف)</div>`);
+            if (loadedCount < currentDisplayList.length) {
+                const remaining = currentDisplayList.length - loadedCount;
+                const moreBtn = document.createElement('button');
+                moreBtn.id = 'loadMoreBtn';
+                moreBtn.className = 'admin-btn';
+                moreBtn.style.cssText = 'grid-column:1/-1; margin:20px auto; display:block; background:var(--primary); color:#fff; padding:14px 40px; border-radius:50px; font-size:15px; font-weight:bold; border:none; cursor:pointer;';
+                moreBtn.innerHTML = `⬇️ عرض المزيد (${remaining} صنف متبقي)`;
+                moreBtn.onclick = () => { moreBtn.remove(); renderSearchPage(l); };
                 l.appendChild(moreBtn);
             }
         }
