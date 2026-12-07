@@ -207,7 +207,7 @@
         .discount-badge { background: #d32f2f; color: #fff; font-size: 11px; padding: 3px 10px; border-radius: 12px; margin-bottom: 6px; font-weight: bold; display: inline-block; }
         .fav-btn { flex-shrink: 0; background: var(--secondary-bg); border: 1px solid var(--border-color); border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; padding: 0; }
         .offer-chip { display: inline-block; font-size: 11px; color: #ff6f00; background: #fff3e0; padding: 2px 8px; border-radius: 10px; margin: 4px 6px 0 0; font-weight: bold; }
-        body.dark .offer-chip { background: rgba(255,111,0,0.18); }
+        body.dark-mode .offer-chip { background: rgba(255,111,0,0.18); }
 
         .item-footer { display: flex; gap: 8px; margin-top: auto; padding-top: 10px; }
         .qty-input { width: 58px; flex-shrink: 0; padding: 8px 2px; text-align: center; border: 1px solid var(--border-color); border-radius: 12px; font-size: 14px; background: var(--input-bg); color: var(--text-color); -webkit-appearance: none; }
@@ -910,6 +910,8 @@
             // السعر اللي بيتم الشراء بيه + نص السعر اللي بيظهر جوه الصورة
             let cartPrice = p.price;
             let imgPrice = `<b>${p.price} ج.م</b>`;
+            // سعر الكارت النصي (من غير صورة): العادي سعر واحد، واللي عليه خصم → القديم مشطوب + النهائي أحمر تحته
+            let textPrice = `<span class="item-price">${p.price} ج.م</span>`;
             let badge = '';          // شارة فوق الصورة (خصم/عرض/الأكثر مبيعاً)
             let infoPrice = '';      // سعر إضافي تحت الاسم (للصنف اللي مش ضمن قسمه)
             if (isMeds && p.discount && p.discount > 0) {
@@ -917,17 +919,22 @@
                 cartPrice = finalPrice;
                 badge = `<span class="discount-badge">خصم ${p.discount}%</span>`;
                 imgPrice = `<s>${p.price} ج.م</s><b>${finalPrice} ج.م</b>`;
+                textPrice = `<span class="item-price"><span class="item-price-old">${p.price} ج.م</span><span class="item-price-final">${finalPrice} ج.م</span></span>`;
             }
             if (isOffer && p.offer_price != null && p.offer_price > 0 && p.offer_price < p.price) {
                 cartPrice = p.offer_price;
                 badge = `<span class="discount-badge">عرض الأسبوع</span>`;
                 imgPrice = `<s>${p.price} ج.م</s><b>${p.offer_price} ج.م</b>`;
+                textPrice = `<span class="item-price"><span class="item-price-old">${p.price} ج.م</span><span class="item-price-final">${p.offer_price} ج.م</span></span>`;
             }
             if (isBestseller && p.bestseller_price != null && p.bestseller_price > 0) {
                 cartPrice = p.bestseller_price;
                 badge = `<span class="discount-badge" style="background:#6a1b9a;">الأكثر مبيعاً</span>`;
                 imgPrice = (p.bestseller_price < p.price) ? `<s>${p.price} ج.م</s>` : '';
                 imgPrice += `<b>${p.bestseller_price} ج.م</b>`;
+                textPrice = (p.bestseller_price < p.price)
+                    ? `<span class="item-price"><span class="item-price-old">${p.price} ج.م</span><span class="item-price-final">${p.bestseller_price} ج.م</span></span>`
+                    : `<span class="item-price">${p.bestseller_price} ج.م</span>`;
             }
             // لو الصنف معروض خارج قسمه (تبويب «كل الأصناف»): منغير شارة القسم، بس بنوضّح حالته الحقيقية
             if (!isOffer && !isMeds && !isBestseller) {
@@ -943,7 +950,7 @@
             return `<div class="list-item card-hidden">` +
                 (showImg ? `<div class="item-image-container"><img src="${p.image_url}" class="item-image" loading="lazy" onload="this.classList.add('loaded');this.parentNode.classList.add('loaded');" onclick="openLightbox('${p.image_url}')"><div class="img-shade"></div>${badge}<div class="price-on-img">${imgPrice}</div><button class="fav-btn" onclick="toggleFavorite('${safeName}', ${cartPrice}, this)">${isFav?'❤️':'🤍'}</button></div>` : '') +
                 `<div class="item-body">` +
-                (showImg ? '' : `<div class="item-header"><div class="item-info">${badge}<span class="item-name">${p.name}</span><span class="item-price">${cartPrice} ج.م</span>${infoPrice}</div><button class="fav-btn" onclick="toggleFavorite('${safeName}', ${cartPrice}, this)">${isFav?'❤️':'🤍'}</button></div>`) +
+                (showImg ? '' : `<div class="item-header"><div class="item-info">${badge}<span class="item-name">${p.name}</span>${textPrice}${infoPrice}</div><button class="fav-btn" onclick="toggleFavorite('${safeName}', ${cartPrice}, this)">${isFav?'❤️':'🤍'}</button></div>`) +
                 (showImg ? `<span class="item-name">${p.name}</span>${infoPrice}` : '') +
                 `<div class="item-footer"><input type="number" class="qty-input" id="qty_${p.id}" placeholder="0" min="1"><button class="add-btn" onclick="addToCart('${safeName}', ${cartPrice}, 'qty_${p.id}', this)">إضافة للسلة</button></div>` +
                 `</div></div>`;
