@@ -1437,19 +1437,63 @@
         }
         function reorder(i) { let o=myOrders[i]; cart=[...cart,...o.items.map(x=>({...x,id:Date.now()+Math.random()}))]; updateCartDisplay();updateCartBadge();showToast("تمت الإضافة للسلة ✔️"); switchView('cart',event); }
 
+        // ====== حماية تكرار الطلب (القفل الذكي) ======
+        // الفكرة: أول ضغطة بتقفل الزرار فوراً وبتفضي السلة قبل الإرسال، فأي ضغطة تانية مش هتلاقي حاجة تبعتها.
+        // لو الإرسال فشل فعلاً (خطأ شبكة): السلة بترجع زي ما كانت والزرار يفتح تاني للعميل.
+        let isSendingOrder = false;   // القفل نفسه: true = فيه طلب شغال، تجاهل أي ضغطة جديدة
+        let lastOrderReceipt = null;  // أحدث طلب اتفرغت سلفته (بنستخدمه للفاتورة بعد التفريغ الفوري)
+
         function sendOrder() {
+            // (1) القفل: لو فيه طلب شغال، اتجاهل الضغطة دي خالص
+            if (isSendingOrder) return;
             let n=document.getElementById('clientName').value, a=document.getElementById('clientAddress').value, p=document.getElementById('clientPhone').value, notes=document.getElementById('orderNotes').value;
             if(!cart.length){showToast("السلة فارغة","error");return;} if(!n||!a||!p){showToast("برجاء إدخال البيانات كاملة","error");return;}
             let m=document.querySelector('input[name="paymentMethod"]:checked').value;
             localStorage.setItem('treePharma_customer',JSON.stringify({name:n,address:a,phone:p}));
-            let t=0, it=""; cart.forEach(i=>{let x=i.price*i.qty; t+=x; it+=`- ${i.name} (${i.qty}) = ${x}\n`;}); 
+            let t=0, it=""; cart.forEach(i=>{let x=i.price*i.qty; t+=x; it+=`- ${i.name} (${i.qty}) = ${x}\n`;});
             it+=`\n*طريقة الدفع: ${m}*`;
             if(notes) it+=`\n📝 ملاحظات: ${notes}`;
+            // (2) قفل الزرار + رسالة "جاري الإرسال" قبل أي إرسال
+            isSendingOrder = true;
+            const btn = document.querySelector('.submit-btn');
+            btn.disabled = true; btn.style.opacity = '0.6'; btn.style.cursor = 'not-allowed'; btn.innerHTML = '⏳ جاري إرسال الطلب...';
+            // (2-ب) مهلة أمان: لو الإرسال علِق (لا نجح ولا فشل) بعد 30 ثانية، افتح القفل من غير إرجاع السلة
+            // (الطلب غالباً وصل فعلاً — إرجاع السلة هنا ممكن يعمل طلب مكرر حقيقي)
+            let settled = false;
+            const hangGuard = setTimeout(() => {
+                if (settled) return;
+                isSendingOrder = false; lastOrderReceipt = null;
+                btn.disabled = false; btn.style.opacity = ''; btn.style.cursor = ''; btn.innerHTML = 'تأكيد الطلب';
+                showToast("الاتصال بطيء — طلبك مسجل في تبويب طلباتي، ولو لم يصلنا سنتواصل معك","error");
+            }, 30000);
+            // (3) التفريغ الفوري: بنهاية السطر ده أي ضغطة تانية هتلاقي سلة فاضية → مستحيل يتكرر الطلب
             let orderData = {date:new Date().toLocaleDateString('en-GB'),items:[...cart],total:t,notes:notes,status:'pending'};
             myOrders.unshift(orderData); if(myOrders.length>5)myOrders.pop();
             localStorage.setItem('treePharma_orders',JSON.stringify(myOrders)); renderOrders();
-            fetch("https://script.google.com/macros/s/AKfycbxsZ88Sk_3rWPhUSf4BaSVPoqey4K296wxqLLe-yPqHdDWEU3Qz7w8aBQKsgmt5VCik/exec",{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({name:n,phone:p,address:a,items:it,total:t,notes:notes})}).then(()=>{showToast("تم استلام طلبك ✔️");generateInvoice();cart=[];updateCartDisplay();updateCartBadge();document.getElementById('clientName').value='';document.getElementById('clientAddress').value='';document.getElementById('clientPhone').value='';document.getElementById('orderNotes').value='';setTimeout(()=>switchView('home',event),1500);}).catch(()=>showToast("خطأ بالشبكة","error"));
-            sb.from('orders').insert([{customer_name:n,customer_phone:p,customer_address:a,items:cart,total_amount:t,notes:notes,status:'pending'}]).then(({error})=>{if(error)console.error(error);});
+            lastOrderReceipt = { cart: [...cart], customer: {name:n, address:a, phone:p, payment:m, notes:notes}, total: t };
+            cart=[]; updateCartDisplay(); updateCartBadge();
+            fetch("https://script.google.com/macros/s/AKfycbxsZ88Sk_3rWPhUSf4BaSVPoqey4K296wxqLLe-yPqHdDWEU3Qz7w8aBQKsgmt5VCik/exec",{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({name:n,phone:p,address:a,items:it,total:t,notes:notes})}).then(()=>{
+                settled = true; clearTimeout(hangGuard);
+                showToast("تم استلام طلبك ✔️");
+                generateInvoice();
+                // الإدخال في الداتابيز بيحصل بس بعد نجاح الإرسال — كده مفيش أي فرصة إن الطلب يتسجل مرتين
+                sb.from('orders').insert([{customer_name:n,customer_phone:p,customer_address:a,items:orderData.items,total_amount:t,notes:notes,status:'pending'}]).then(({error})=>{if(error)console.error(error);});
+                document.getElementById('clientName').value=''; document.getElementById('clientAddress').value=''; document.getElementById('clientPhone').value=''; document.getElementById('orderNotes').value='';
+                setTimeout(()=>switchView('home',null),1500);
+            }).catch(()=>{
+                // (4) فشل حقيقي في الشبكة: ارجّع السلة وامسح الطلب من التاريخ والزرار يفتح تاني للعميل يحاول من جديد
+                settled = true; clearTimeout(hangGuard);
+                cart = lastOrderReceipt.cart; lastOrderReceipt = null;
+                myOrders.shift(); localStorage.setItem('treePharma_orders',JSON.stringify(myOrders)); renderOrders();
+                updateCartDisplay(); updateCartBadge();
+                showToast("خطأ بالشبكة، برجاء المحاولة مرة أخرى","error");
+            }).finally(()=>{
+                // مهلة الأمان بتفتح القفل لوحدها في حالة التعليق؛ هنا بنفتحه فوراً بعد نجاح/فشل فعلي
+                if (settled) {
+                    isSendingOrder = false;
+                    btn.disabled = false; btn.style.opacity = ''; btn.style.cursor = ''; btn.innerHTML = 'تأكيد الطلب';
+                }
+            });
         }
 
         async function fetchDashboardStats() {
@@ -1511,8 +1555,16 @@
         }
 
         function generateInvoice() {
-            let n=document.getElementById('clientName').value,a=document.getElementById('clientAddress').value,p=document.getElementById('clientPhone').value,m=document.querySelector('input[name="paymentMethod"]:checked').value,notes=document.getElementById('orderNotes').value;
-            if(!cart.length){showToast("السلة فارغة","error");return;} let t=0,r=''; sortProductsByName([...cart]).forEach(i=>{let x=i.price*i.qty;t+=x;r+=`<tr><td>${i.name}</td><td>${i.qty}</td><td>${i.price}</td><td>${x}</td></tr>`;});
+            // بعد التفريغ الفوري: لو السلة فاضية بس فيه "وصل آخر طلب"، اعمل الفاتورة من بياناته
+            let src = cart.length ? { items: [...cart], customer: null } : (lastOrderReceipt ? { items: lastOrderReceipt.cart, customer: lastOrderReceipt.customer, payment: lastOrderReceipt.customer.payment, notes: lastOrderReceipt.customer.notes } : null);
+            if (!src) { showToast("السلة فارغة","error"); return; }
+            // بيانات العميل: من وصل الطلب لو موجود، وإلا من حقول الإدخال الحالية
+            let n = src.customer ? src.customer.name : document.getElementById('clientName').value,
+                a = src.customer ? src.customer.address : document.getElementById('clientAddress').value,
+                p = src.customer ? src.customer.phone : document.getElementById('clientPhone').value,
+                m = src.customer ? src.customer.payment : document.querySelector('input[name="paymentMethod"]:checked').value,
+                notes = src.customer ? src.customer.notes : document.getElementById('orderNotes').value;
+            let t=0,r=''; sortProductsByName([...src.items]).forEach(i=>{let x=i.price*i.qty;t+=x;r+=`<tr><td>${i.name}</td><td>${i.qty}</td><td>${i.price}</td><td>${x}</td></tr>`;});
             let w=window.open('','_blank'); w.document.write(`<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>فاتورة</title><style>body{font-family:Tajawal,sans-serif;padding:20px;max-width:800px;margin:auto;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #ddd;padding:8px;text-align:center;}th{background:#00695c;color:#fff;}.total{text-align:left;font-weight:bold;color:#00695c;}.notes{background:#f4f7f6;padding:10px;border-radius:8px;margin-top:15px;}</style></head><body><h1 style="color:#00695c;">Tree Pharma</h1><h3>العميل: ${n} - ${p}</h3><p>العنوان: ${a}</p><p>التاريخ: ${new Date().toLocaleDateString('en-GB')}</p><p style="background:#e0f2f1;padding:10px;border-radius:8px;">طريقة الدفع: ${m}</p>${notes?`<div class="notes"><strong>ملاحظات:</strong> ${notes}</div>`:''}<table><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>${r}</table><h2 class="total">الإجمالي: ${t} ج.م</h2><script>window.print()<\/script></body></html>`); w.document.close();
         }
 
