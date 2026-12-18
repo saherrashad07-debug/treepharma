@@ -1545,6 +1545,15 @@
                 generateInvoice();
                 // طلب تفعيل الإشعارات بعد أول أوردر ناجح (بيظهر مرة واحدة بس للعميل)
                 maybeAskPush(n, p);
+                // لو العميل كان فعّل الإشعارات عند أول فتح (من غير أوردر) → نسجل رقمه واسمه مع الاشتراك
+                // عشان يوصلته إشعارات تحديث حالة طلبه لما الأدمن يغيّرها
+                if (localStorage.getItem('tp_push') === 'subscribed') {
+                    try {
+                        navigator.serviceWorker.ready.then(reg => reg.pushManager.getSubscription()).then(ex => {
+                            if (ex) sb.from('push_subscriptions').update({ name: n, phone: p }).eq('endpoint', ex.endpoint).then(({ error }) => { if (error) console.error(error); });
+                        }).catch(() => {});
+                    } catch (e) {}
+                }
                 // الإدخال في الداتابيز بيحصل بس بعد نجاح الإرسال — كده مفيش أي فرصة إن الطلب يتسجل مرتين
                 sb.from('orders').insert([{customer_name:n,customer_phone:p,customer_address:a,items:orderData.items,total_amount:t,notes:notes,status:'pending'}]).then(({error})=>{if(error)console.error(error);});
                 document.getElementById('clientName').value=''; document.getElementById('clientAddress').value=''; document.getElementById('clientPhone').value=''; document.getElementById('orderNotes').value='';
@@ -1584,6 +1593,38 @@
             const base64 = (b64 + pad).replace(/-/g, '+').replace(/_/g, '/');
             const raw = atob(base64);
             return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+        }
+
+        // طلب تفعيل الإشعارات أول ما الزائر يفتح الموقع أو التطبيق — من غير انتظار أول أوردر
+        async function maybeAskPushOnLoad() {
+            try {
+                if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+                if (!('Notification' in window)) return;
+                if (localStorage.getItem('tp_push') === 'subscribed') return; // مشترك خلاص — الرسالة مش هتظهرله تاني أبداً
+                // بيانات العميل لو طلب قبل كده — عشان الاشتراك يتسجل باسمه ورقمه من الأول
+                let nm = '', ph = '';
+                try { const c = JSON.parse(localStorage.getItem('treePharma_customer')) || {}; nm = c.name || ''; ph = c.phone || ''; } catch (e) {}
+                const perm = Notification.permission;
+                if (perm === 'granted') {
+                    // الإذن موجود بس الاشتراك مش محفوظ (الحفظ فشل وقتها أو بيانات المتصفح اتمسحت) → بنعيد التسجيل في هدوء
+                    const reg = await navigator.serviceWorker.ready;
+                    const existing = await reg.pushManager.getSubscription();
+                    if (existing) {
+                        try { await sb.from('push_subscriptions').insert([{ endpoint: existing.endpoint, p256dh: existing.keys.p256dh, auth_key: existing.keys.auth, name: nm, phone: ph, device: /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'آيفون' : 'أندرويد' }], { ignoreDuplicates: true }); } catch (e) {}
+                        localStorage.setItem('tp_push', 'subscribed');
+                        return;
+                    }
+                    await subscribePush(nm, ph); // الإذن موجود ومالناش اشتراك محفوظ → اشترك على طول من غير رسالة
+                    return;
+                }
+                if (perm === 'denied') return; // العميل مانع الإشعارات من إعدادات المتصفح — مفيش فايدة نسأل
+                // رسالة التفعيل: بتظهر أول فتح، ولو داس "لاحقاً" بنسبها مرة كل يوم لحد ما يفعّل
+                const askedAt = parseInt(localStorage.getItem('tp_push_asked_at') || '0', 10);
+                if (askedAt && (Date.now() - askedAt) < 86400000) return;
+                localStorage.setItem('tp_push', 'asked');
+                localStorage.setItem('tp_push_asked_at', String(Date.now()));
+                setTimeout(() => showPushOptIn(nm, ph), 3000); // بعد 3 ثواني عشان الصفحة تخلص تحميل الأول
+            } catch (e) {}
         }
 
         // طلب تفعيل الإشعارات بعد أول أوردر ناجح — مرة كل يوم بالظبط عشان ميكونش مزعج
@@ -2409,8 +2450,8 @@
         async function deleteAllProducts(){if(!confirm("مسح الكل؟"))return;const{error}=await sb.from('products').delete().neq('id',0);if(!error){showToast("تم المسح");loadAdminProducts();fetchProducts();fetchDashboardStats();}}
 
         if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(e=>console.error(e)));}
-        // مزامنة حالات الطلبات أول ما الموقع يفتح + كل 30 ثانية طالما العميل واقف على تاب طلباتي
-        window.addEventListener('load', () => { try { syncOrderStatuses(); } catch (e) {} });
+        // مزامنة حالات الطلبات أول ما الموقع يفتح + رسالة تفعيل الإشعارات لأول زائر + كل 30 ثانية طالما العميل واقف على تاب طلباتي
+        window.addEventListener('load', () => { try { syncOrderStatuses(); maybeAskPushOnLoad(); } catch (e) {} });
         setInterval(() => {
             try {
                 const ov = document.getElementById('view-orders');
