@@ -1463,7 +1463,7 @@
             el.classList.remove('view-enter'); void el.offsetWidth; el.classList.add('view-enter');
             document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
             if(e)e.currentTarget.classList.add('active');
-            if(v==='favorites')renderFavorites(); if(v==='orders')renderOrders();
+            if(v==='favorites')renderFavorites(); if(v==='orders'){renderOrders();syncOrderStatuses();}
         }
 
         const statusTranslations = { 'pending': 'قيد الانتظار', 'confirmed': 'تم التأكيد', 'shipping': 'في الطريق', 'delivered': 'تم التوصيل' };
@@ -1473,6 +1473,35 @@
             if(!myOrders.length){d.innerHTML='<p style="text-align:center;color:var(--primary);">لا توجد طلبات.</p>';return;} 
             d.innerHTML=myOrders.map((o,i)=>`<div class="history-item"><div class="history-header"><span class="history-date">${o.date}</span><span class="history-total">${o.total} ج.م</span></div><p>${o.items.map(x=>`${x.name} (${x.qty})`).join('، ')}</p>${o.notes?`<p style="font-size:13px;color:#666;margin-top:5px;">📝 ${o.notes}</p>`:''}<span class="order-status status-${o.status||'pending'}">${statusTranslations[o.status||'pending']}</span><button class="reorder-btn" onclick="reorder(${i})">إعادة الطلب</button></div>`).join(''); 
         }
+        // مزامنة حالات الطلبات مع الداتابيز — عشان العميل يشوف تحديثات الأدمن فوراً
+        async function syncOrderStatuses() {
+            try {
+                let ph = '';
+                try { ph = (JSON.parse(localStorage.getItem('treePharma_customer')) || {}).phone || ''; } catch (e) {}
+                if (!ph && myOrders.length) ph = myOrders[0].phone || '';
+                if (!ph) return; // مفيش رقم → مفيش بيانات نزامنها
+                const { data, error } = await sb.from('orders')
+                    .select('created_at,items,total_amount,notes,status')
+                    .eq('customer_phone', String(ph).trim())
+                    .order('created_at', { ascending: false })
+                    .limit(5);
+                if (error || !data || !data.length) return; // لو القراية مرفوضة بنسيب النسخة المحلية زي ما هي
+                const fresh = data.map(o => ({
+                    date: new Date(o.created_at).toLocaleDateString('en-GB'),
+                    items: Array.isArray(o.items) ? o.items : [],
+                    total: parseFloat(o.total_amount || 0),
+                    notes: o.notes || '',
+                    status: o.status || 'pending',
+                    phone: String(ph).trim(),
+                    db: true
+                }));
+                if (JSON.stringify(fresh) === JSON.stringify(myOrders)) return; // مفيش حاجة اتغيرت
+                myOrders = fresh;
+                localStorage.setItem('treePharma_orders', JSON.stringify(myOrders));
+                renderOrders();
+            } catch (e) {}
+        }
+
         function reorder(i) { let o=myOrders[i]; cart=[...cart,...o.items.map(x=>({...x,id:Date.now()+Math.random()}))]; updateCartDisplay();updateCartBadge();showToast("تمت الإضافة للسلة ✔️"); switchView('cart',event); }
 
         // ====== حماية تكرار الطلب (القفل الذكي) ======
@@ -1505,7 +1534,7 @@
                 showToast("الاتصال بطيء — طلبك مسجل في تبويب طلباتي، ولو لم يصلنا سنتواصل معك","error");
             }, 30000);
             // (3) التفريغ الفوري: بنهاية السطر ده أي ضغطة تانية هتلاقي سلة فاضية → مستحيل يتكرر الطلب
-            let orderData = {date:new Date().toLocaleDateString('en-GB'),items:[...cart],total:t,notes:notes,status:'pending'};
+            let orderData = {date:new Date().toLocaleDateString('en-GB'),items:[...cart],total:t,notes:notes,status:'pending',phone:p};
             myOrders.unshift(orderData); if(myOrders.length>5)myOrders.pop();
             localStorage.setItem('treePharma_orders',JSON.stringify(myOrders)); renderOrders();
             lastOrderReceipt = { cart: [...cart], customer: {name:n, address:a, phone:p, payment:m, notes:notes}, total: t };
@@ -1557,14 +1586,18 @@
             return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
         }
 
-        // طلب تفعيل الإشعارات بعد أول أوردر ناجح — مرة واحدة بس ومش مزعج
+        // طلب تفعيل الإشعارات بعد أول أوردر ناجح — مرة كل يوم بالظبط عشان ميكونش مزعج
         function maybeAskPush(name, phone) {
             try {
                 if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
                 if (!('Notification' in window)) return;
-                if (localStorage.getItem('tp_push')) return; // اتسأل قبل كده أو مشترك خلاص
+                if (localStorage.getItem('tp_push') === 'subscribed' || localStorage.getItem('tp_push') === 'denied' || localStorage.getItem('tp_push') === 'granted') return;
                 if (Notification.permission !== 'default') { localStorage.setItem('tp_push', Notification.permission); return; }
+                // لو اتسأل من أقل من يوم → سكوت؛ لو أقدم من كده أو المحاولة فشلت قبل كده → اسأل تاني
+                const askedAt = parseInt(localStorage.getItem('tp_push_asked_at') || '0', 10);
+                if (askedAt && (Date.now() - askedAt) < 86400000) return;
                 localStorage.setItem('tp_push', 'asked');
+                localStorage.setItem('tp_push_asked_at', String(Date.now()));
                 setTimeout(() => showPushOptIn(name, phone), 1800);
             } catch (e) {}
         }
@@ -1595,19 +1628,28 @@
         async function subscribePush(name, phone) {
             try {
                 if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
+                // لو الإشعارات كانت مانوعة من إعدادات المتصفح → نقول للعميل يفتحها من القفل
+                if (Notification.permission === 'denied') {
+                    showToast('الإشعارات مانوعة من إعدادات المتصفح — دوس على علامة القفل 🔒 جنب رابط الموقع فوق وفعّل Notifications', 'error');
+                    return false;
+                }
                 const perm = await Notification.requestPermission();
                 if (perm !== 'granted') return false;
                 const reg = await navigator.serviceWorker.ready;
                 const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(VAPID_PUBLIC_KEY) });
                 const device = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'آيفون' : 'أندرويد';
                 const { error } = await sb.from('push_subscriptions').insert([{ endpoint: sub.endpoint, p256dh: sub.keys.p256dh, auth_key: sub.keys.auth, name: name || '', phone: phone || '', device: device }]);
-                if (error) { console.error(error); return false; }
+                if (error) { console.error(error); showToast('تعذر حفظ الاشتراك — جرّب تاني بعد شوية', 'error'); return false; }
                 localStorage.setItem('tp_push', 'subscribed');
                 return true;
             } catch (e) {
                 console.error(e);
-                if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) showToast('على الآيفون: ثبّت الموقع على الشاشة الرئيسية الأول (زرار المشاركة ← Add to Home Screen) وبعدها فعّل الإشعارات', 'error');
-                else showToast('المتصفح ده مش بيدعم الإشعارات حالياً', 'error');
+                localStorage.removeItem('tp_push'); // نسمح بإنه يسأل تاني في الأوردر الجاي
+                localStorage.removeItem('tp_push_asked_at');
+                const ua = navigator.userAgent || '';
+                if (/iPhone|iPad|iPod/i.test(ua)) showToast('على الآيفون: ثبّت الموقع على الشاشة الرئيسية الأول (زرار المشاركة ← Add to Home Screen) وبعدها فعّل الإشعارات', 'error');
+                else if (/WhatsApp|FBAN|FBAV|Instagram|Messenger|Snapchat|Twitter|Line\//i.test(ua)) showToast('انت فاتح الموقع من داخل تطبيق تاني — انسخ الرابط وافتحه من كروم نفسه عشان الإشعارات تشتغل', 'error');
+                else showToast('تعذر تفعيل الإشعارات — اتأكد إنك فاتح الموقع من كروم عادي (مش وضع التخفي) ولو المشكلة تكررت ابعتلي النص ده: ' + (e && e.message ? e.message : 'بدون تفاصيل'), 'error');
                 return false;
             }
         }
@@ -1725,7 +1767,7 @@
                         </div>
                         <div style="text-align:left;">
                             <strong>${o.total_amount} ج.م</strong><br>
-                            <select class="status-select" onchange="updateOrderStatus('${o.id}', this.value)">
+                            <select class="status-select" onchange="updateOrderStatus('${o.id}', this.value, '${String(o.customer_phone || '').replace(/[^0-9+]/g, '')}')">
                                 <option value="pending" ${o.status==='pending'?'selected':''}>قيد الانتظار</option>
                                 <option value="confirmed" ${o.status==='confirmed'?'selected':''}>تم التأكيد</option>
                                 <option value="shipping" ${o.status==='shipping'?'selected':''}>في الطريق</option>
@@ -1742,10 +1784,29 @@
             `).join('');
         }
 
-        async function updateOrderStatus(orderId, newStatus) {
+        async function updateOrderStatus(orderId, newStatus, customerPhone) {
             const { error } = await sb.from('orders').update({ status: newStatus }).eq('id', orderId);
-            if (!error) showToast("تم تحديث حالة الطلب ✔️");
+            if (!error) {
+                showToast("تم تحديث حالة الطلب ✔️");
+                if (newStatus !== 'pending') notifyCustomerStatus(newStatus, customerPhone); // إشعار تلقائي للعميل
+            }
             else showToast("فشل التحديث", "error");
+        }
+
+        // إشعار تلقائي للعميل أول ما الأدمن يغيّر حالة طلبه (بيوصله لو مشترك في الإشعارات)
+        async function notifyCustomerStatus(status, phone) {
+            if (!phone) return;
+            try {
+                const { data: { session } } = await sb.auth.getSession();
+                if (!session) return;
+                const texts = { 'confirmed': 'تم تأكيد طلبك ✔️ بنبدأ تجهيزه حالاً', 'shipping': 'طلبك في الطريق 🚚 استعد لاستقباله', 'delivered': 'طلبك وصل 🎉 شكراً لثقتك بتري فارما' };
+                const body = texts[status] || ('حالة طلبك بقت: ' + (statusTranslations[status] || status));
+                fetch('api/send-push', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'x-admin-token': session.access_token },
+                    body: JSON.stringify({ title: 'تري فارما — تحديث طلبك', body: body, phone: String(phone).replace(/[^0-9+]/g, '') })
+                }).catch(() => {});
+            } catch (e) {}
         }
 
         async function loadReports() {
@@ -2348,6 +2409,14 @@
         async function deleteAllProducts(){if(!confirm("مسح الكل؟"))return;const{error}=await sb.from('products').delete().neq('id',0);if(!error){showToast("تم المسح");loadAdminProducts();fetchProducts();fetchDashboardStats();}}
 
         if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(e=>console.error(e)));}
+        // مزامنة حالات الطلبات أول ما الموقع يفتح + كل 30 ثانية طالما العميل واقف على تاب طلباتي
+        window.addEventListener('load', () => { try { syncOrderStatuses(); } catch (e) {} });
+        setInterval(() => {
+            try {
+                const ov = document.getElementById('view-orders');
+                if (ov && ov.style.display === 'block' && !document.hidden) syncOrderStatuses();
+            } catch (e) {}
+        }, 30000);
         let dp; const ib=document.getElementById('installAppBtn');
         // ====== منطق زر "تحميل الابليكشن" ======
         // الرسالة تظهر على آيفون فقط (مش أندرويد، مش ديسكتوب، مش لابتوب)
