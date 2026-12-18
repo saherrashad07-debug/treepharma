@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tree-pharma-cache-v5'; // تم رفع رقم الإصدار لإضافة دعم الإشعارات (Web Push)
+const CACHE_NAME = 'tree-pharma-cache-v6'; // تم رفع رقم الإصدار لإزالة نظام الإشعارات (Web Push)
 
 // قائمة الملفات الأساسية للتطبيق (المنتجات بتتتحمل من الداتابيز مش من ملفات محلية)
 const urlsToCache = [
@@ -65,44 +65,4 @@ self.addEventListener('fetch', event => {
             })
         );
     }
-});
-
-// 4. استقبال الإشعارات (Web Push) — بيوصل للعميل حتى لو الموقع قافل
-self.addEventListener('push', event => {
-    let data = {};
-    try {
-        data = event.data ? event.data.json() : {};
-    } catch (e) {
-        data = { title: 'تري فارما', body: '' };
-    }
-    const title = data.title || 'تري فارما';
-    const options = {
-        body: data.body || '',
-        icon: './logo.jpg.jpg',
-        badge: './logo.jpg.jpg',
-        dir: 'rtl',
-        lang: 'ar',
-        vibrate: [100, 50, 100],
-        tag: 'tree-pharma-' + Date.now(),
-        data: { url: data.url || './' }
-    };
-    event.waitUntil(self.registration.showNotification(title, options));
-});
-
-// 5. لما العميل يدوس على الإشعار → افتح الموقع
-self.addEventListener('notificationclick', event => {
-    event.notification.close();
-    const url = (event.notification.data && event.notification.data.url) || './';
-    event.waitUntil(
-        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientList => {
-            // لو الموقع فاتح في تاب → روح للرابط هناك
-            for (const client of clientList) {
-                if ('focus' in client && 'navigate' in client) {
-                    return client.navigate(url).then(() => client.focus());
-                }
-            }
-            // لو مقفول → افتح تاب جديد
-            return self.clients.openWindow(url);
-        }).catch(() => self.clients.openWindow(url))
-    );
 });
