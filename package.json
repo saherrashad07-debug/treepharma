@@ -1,0 +1,9 @@
+{
+  "name": "tree-pharma",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tree Pharma — تري فارما للمستلزمات الطبية",
+  "dependencies": {
+    "web-push": "^3.6.7"
+  }
+}

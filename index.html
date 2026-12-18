@@ -301,6 +301,23 @@
         .admin-icon-btn.save { background: #e0f2f1; color: var(--primary); }
         .admin-icon-btn.toggle { background: #fff3e0; color: #f57c00; }
         .admin-icon-btn.delete { background: #ffebee; color: #d32f2f; }
+
+        /* ====== نظام إشعارات العملاء (Web Push) ====== */
+        .push-optin-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 3000; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .push-optin-card { background: var(--card-bg); border-radius: 20px; padding: 25px 22px; max-width: 340px; width: 100%; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.3); animation: pushPop .35s cubic-bezier(.22,1,.36,1); }
+        @keyframes pushPop { from { transform: scale(.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .push-optin-card .bell-big { font-size: 42px; margin-bottom: 10px; }
+        .push-optin-card h4 { color: var(--primary-dark); font-size: 18px; margin-bottom: 10px; }
+        .push-optin-card p { font-size: 14px; color: var(--text-color); line-height: 1.8; margin-bottom: 20px; }
+        .push-sub-item { display: flex; align-items: center; gap: 12px; background: var(--secondary-bg); border: 1px solid var(--border-color); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; flex-wrap: wrap; }
+        .push-sub-item .avatar-circle { width: 40px; height: 40px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0; }
+        .push-sub-item .avatar-circle.v { background: #78909c; }
+        .push-sub-item .sub-info { flex: 1; min-width: 150px; }
+        .push-sub-item .sub-info b { font-size: 15px; display: block; }
+        .push-sub-item .sub-info small { font-size: 12px; color: #666; display: block; margin-top: 3px; line-height: 1.7; }
+        .push-sub-item .sub-count { background: #fff; border: 1px solid var(--border-color); border-radius: 10px; padding: 6px 12px; text-align: center; flex-shrink: 0; }
+        .push-sub-item .sub-count b { display: block; color: var(--primary); font-size: 15px; }
+        .push-sub-item .sub-count span { font-size: 10px; color: #666; }
         
         .report-list { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; overflow: hidden; margin-bottom: 20px; }
         .report-list h4 { color: var(--primary); margin: 0; padding: 15px 20px; background: var(--secondary-bg); border-bottom: 1px solid var(--border-color); font-size: 16px; font-weight: 800; }
@@ -677,6 +694,26 @@
                     </div>
                 </div>
 
+                <!-- ====== القسم الرابع: الإشعارات ====== -->
+                <div id="adminView-notify" class="admin-view-section" style="display:none;">
+                    <div class="admin-box" style="border: 2px solid #00695c;">
+                        <h3><span class="icon">📣</span> إرسال إشعار للعملاء</h3>
+                        <p style="font-size:14px; color:var(--text-color); margin-bottom:15px;">الإشعار بيوصل لموبايل كل المشتركين حتى لو الموقع قافل — زي إشعار واتساب بالظبط، والضغط عليه بيفتح الموقع.</p>
+                        <input type="text" id="pushTitle" class="admin-input" placeholder="عنوان الإشعار (مثال: وصلتنا أصناف جديدة)" maxlength="60">
+                        <textarea id="pushBody" class="admin-input" placeholder="نص الإشعار (مثال: خصم 10% النهاردة على المستلزمات — اطلب قبل ما الخصم يخلص)" maxlength="180" style="min-height:90px; resize:vertical;"></textarea>
+                        <div id="pushCharCount" style="font-size:12px; color:#888; margin:-10px 0 15px; text-align:left;">0/180</div>
+                        <button class="admin-btn" id="pushSendBtn" onclick="sendPushNotification()">🚀 إرسال الإشعار للمشتركين</button>
+                        <div id="pushReport" style="display:none; margin-top:15px; font-size:14px; font-weight:bold; text-align:center; padding:15px; background:var(--secondary-bg); border-radius:12px; border:1px dashed var(--border-color);"></div>
+                    </div>
+
+                    <div class="admin-box" style="border: 2px solid #78909c;">
+                        <h3><span class="icon" style="background:#78909c">👥</span> المشتركين في الإشعارات</h3>
+                        <p style="font-size:14px; color:var(--text-color); margin-bottom:15px;">قايمة العملاء اللي فعّلوا استقبال إشعارات الموقع — بتظهر لما تدوس الزرار بس.</p>
+                        <button class="admin-btn" style="background:#78909c;" id="subsToggleBtn" onclick="toggleSubscribersList()">👥 عرض المشتركين</button>
+                        <div id="subsList" style="display:none;"></div>
+                    </div>
+                </div>
+
             </div>
         </div>
 
@@ -775,11 +812,12 @@
         <div class="nav-item" onclick="switchView('contact', event)"><svg class="nav-icon" viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>تواصل</div>
     </nav>
 
-    <!-- شريط التنقل السفلي للأدمن (3 أقسام: الرئيسية - المبيعات - المخزن) -->
+    <!-- شريط التنقل السفلي للأدمن (4 أقسام: الرئيسية - المبيعات - المخزن - الإشعارات) -->
     <nav class="admin-nav" id="adminNav">
         <div class="nav-item active" onclick="switchAdminView('main', event)"><svg class="nav-icon" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>الرئيسية</div>
         <div class="nav-item" onclick="switchAdminView('sales', event)"><svg class="nav-icon" viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>المبيعات</div>
         <div class="nav-item" onclick="switchAdminView('inventory', event)"><svg class="nav-icon" viewBox="0 0 24 24"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/></svg>المخزن</div>
+        <div class="nav-item" onclick="switchAdminView('notify', event)"><svg class="nav-icon" viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zm-6 5z"/></svg>الإشعارات</div>
     </nav>
 
     <script>
@@ -1476,6 +1514,8 @@
                 settled = true; clearTimeout(hangGuard);
                 showToast("تم استلام طلبك ✔️");
                 generateInvoice();
+                // طلب تفعيل الإشعارات بعد أول أوردر ناجح (بيظهر مرة واحدة بس للعميل)
+                maybeAskPush(n, p);
                 // الإدخال في الداتابيز بيحصل بس بعد نجاح الإرسال — كده مفيش أي فرصة إن الطلب يتسجل مرتين
                 sb.from('orders').insert([{customer_name:n,customer_phone:p,customer_address:a,items:orderData.items,total_amount:t,notes:notes,status:'pending'}]).then(({error})=>{if(error)console.error(error);});
                 document.getElementById('clientName').value=''; document.getElementById('clientAddress').value=''; document.getElementById('clientPhone').value=''; document.getElementById('orderNotes').value='';
@@ -1506,6 +1546,169 @@
                 document.getElementById('kpiTodaySales').innerText=(o?o.reduce((s,x)=>s+parseFloat(x.total_amount||0),0):0).toFixed(2)+" ج.م";
             } catch(e){}
         }
+
+        // ====== نظام إشعارات العملاء (Web Push) ======
+        const VAPID_PUBLIC_KEY = 'BNDPZzwsQSPtz5Rii4qDtIodDO_9CtN0kLjM8GLyKEijTulqLDNcDx3To2t0er65SZXEaOzpzzyHBFVEuFgBEyA';
+
+        function urlB64ToUint8Array(b64) {
+            const pad = '='.repeat((4 - b64.length % 4) % 4);
+            const base64 = (b64 + pad).replace(/-/g, '+').replace(/_/g, '/');
+            const raw = atob(base64);
+            return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+        }
+
+        // طلب تفعيل الإشعارات بعد أول أوردر ناجح — مرة واحدة بس ومش مزعج
+        function maybeAskPush(name, phone) {
+            try {
+                if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+                if (!('Notification' in window)) return;
+                if (localStorage.getItem('tp_push')) return; // اتسأل قبل كده أو مشترك خلاص
+                if (Notification.permission !== 'default') { localStorage.setItem('tp_push', Notification.permission); return; }
+                localStorage.setItem('tp_push', 'asked');
+                setTimeout(() => showPushOptIn(name, phone), 1800);
+            } catch (e) {}
+        }
+
+        function showPushOptIn(name, phone) {
+            const ov = document.createElement('div');
+            ov.className = 'push-optin-overlay';
+            ov.innerHTML = `
+                <div class="push-optin-card">
+                    <div class="bell-big">🔔</div>
+                    <h4>تابع طلبك لحظة بلحظة</h4>
+                    <p>اسمح لـ تري فارما تبعتلك إشعارات على موبايلك: تحديثات طلبك وعروضنا الجديدة — توصلك حتى لو الموقع قافل.</p>
+                    <button class="admin-btn" style="margin-bottom:10px;" id="pushAllowBtn">🔔 فعّل الإشعارات</button>
+                    <button class="admin-btn" style="background:transparent; color:var(--primary); border:2px solid var(--primary);" id="pushLaterBtn">لاحقاً</button>
+                </div>`;
+            document.body.appendChild(ov);
+            ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+            ov.querySelector('#pushLaterBtn').addEventListener('click', () => ov.remove());
+            ov.querySelector('#pushAllowBtn').addEventListener('click', async () => {
+                const btn = ov.querySelector('#pushAllowBtn');
+                btn.disabled = true; btn.textContent = '⏳ ثواني...';
+                const ok = await subscribePush(name, phone);
+                ov.remove();
+                if (ok) showToast('تم تفعيل الإشعارات ✔️ هنبعتلك تحديثات طلبك');
+            });
+        }
+
+        async function subscribePush(name, phone) {
+            try {
+                if (!('serviceWorker' in navigator) || !('PushManager' in window)) return false;
+                const perm = await Notification.requestPermission();
+                if (perm !== 'granted') return false;
+                const reg = await navigator.serviceWorker.ready;
+                const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(VAPID_PUBLIC_KEY) });
+                const device = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'آيفون' : 'أندرويد';
+                const { error } = await sb.from('push_subscriptions').insert([{ endpoint: sub.endpoint, p256dh: sub.keys.p256dh, auth_key: sub.keys.auth, name: name || '', phone: phone || '', device: device }]);
+                if (error) { console.error(error); return false; }
+                localStorage.setItem('tp_push', 'subscribed');
+                return true;
+            } catch (e) {
+                console.error(e);
+                if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) showToast('على الآيفون: ثبّت الموقع على الشاشة الرئيسية الأول (زرار المشاركة ← Add to Home Screen) وبعدها فعّل الإشعارات', 'error');
+                else showToast('المتصفح ده مش بيدعم الإشعارات حالياً', 'error');
+                return false;
+            }
+        }
+
+        // ====== إرسال إشعار من لوحة الأدمن ======
+        document.getElementById('pushBody').addEventListener('input', e => {
+            document.getElementById('pushCharCount').textContent = e.target.value.length + '/180';
+        });
+
+        async function sendPushNotification() {
+            const t = document.getElementById('pushTitle').value.trim();
+            const b = document.getElementById('pushBody').value.trim();
+            if (!t || !b) { showToast('اكتب عنوان ونص الإشعار الأول', 'error'); return; }
+            const btn = document.getElementById('pushSendBtn');
+            btn.disabled = true; btn.textContent = '⏳ جاري الإرسال...';
+            try {
+                const { data: { session } } = await sb.auth.getSession();
+                if (!session) { showToast('انتهت الجلسة — سجّل دخول تاني', 'error'); return; }
+                const r = await fetch('api/send-push', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'x-admin-token': session.access_token },
+                    body: JSON.stringify({ title: t, body: b })
+                });
+                const j = await r.json().catch(() => ({}));
+                if (!r.ok) { showToast('فشل الإرسال: ' + (j.error || 'خطأ غير معروف'), 'error'); return; }
+                const rep = document.getElementById('pushReport');
+                rep.style.display = 'block';
+                rep.innerHTML = `✅ <b>تم الإرسال</b> — وصل لـ ${j.sent} من ${j.total} مشترك${j.failed ? ` (فشل مع ${j.failed})` : ''}${j.removed ? ` — واتنضّفت ${j.removed} اشتراك قديم` : ''}`;
+                showToast('تم إرسال الإشعار ✔️');
+            } catch (e) {
+                showToast('تعذر الوصول لسيرفر الإرسال — اتأكد إن الموقع اتنشر بآخر الملفات', 'error');
+            } finally {
+                btn.disabled = false; btn.textContent = '🚀 إرسال الإشعار للمشتركين';
+            }
+        }
+
+        // ====== قايمة المشتركين (بتتعرض بزرار بس) ======
+        let subsLoaded = false;
+        async function toggleSubscribersList() {
+            const listDiv = document.getElementById('subsList');
+            const btn = document.getElementById('subsToggleBtn');
+            if (listDiv.style.display === 'none') {
+                listDiv.style.display = 'block';
+                if (!subsLoaded) {
+                    btn.textContent = '⏳ جاري التحميل...';
+                    const ok = await loadSubscribers();
+                    if (!ok) { listDiv.style.display = 'none'; btn.textContent = '👥 عرض المشتركين'; return; }
+                    subsLoaded = true;
+                }
+                btn.textContent = '🙈 إخفاء المشتركين';
+            } else {
+                listDiv.style.display = 'none';
+                btn.textContent = '👥 عرض المشتركين';
+            }
+        }
+
+        async function loadSubscribers() {
+            try {
+                const { data: { session } } = await sb.auth.getSession();
+                if (!session) { showToast('انتهت الجلسة — سجّل دخول تاني', 'error'); return false; }
+                const r = await fetch('api/subscribers', { headers: { 'x-admin-token': session.access_token } });
+                const j = await r.json().catch(() => ({}));
+                if (!r.ok) { showToast('فشل تحميل المشتركين: ' + (j.error || 'خطأ'), 'error'); return false; }
+                renderSubscribers(Array.isArray(j) ? j : []);
+                return true;
+            } catch (e) {
+                showToast('تعذر الوصول للسيرفر — اتأكد إن الموقع اتنشر بآخر الملفات', 'error');
+                return false;
+            }
+        }
+
+        function renderSubscribers(subs) {
+            const listDiv = document.getElementById('subsList');
+            const total = subs.length;
+            const withName = subs.filter(s => s.name).length;
+            listDiv.innerHTML = `
+                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:15px;">
+                    <div style="flex:1; min-width:100px; text-align:center; background:var(--secondary-bg); border:1px solid var(--border-color); border-radius:14px; padding:12px;">
+                        <b style="font-size:20px; color:var(--primary); display:block;">${total}</b><small>مشترك</small>
+                    </div>
+                    <div style="flex:1; min-width:100px; text-align:center; background:var(--secondary-bg); border:1px solid var(--border-color); border-radius:14px; padding:12px;">
+                        <b style="font-size:20px; color:var(--primary); display:block;">${withName}</b><small>عميل بالاسم</small>
+                    </div>
+                    <div style="flex:1; min-width:100px; text-align:center; background:var(--secondary-bg); border:1px solid var(--border-color); border-radius:14px; padding:12px;">
+                        <b style="font-size:20px; color:var(--primary); display:block;">${total - withName}</b><small>زائر</small>
+                    </div>
+                </div>
+                ${total ? subs.map(s => `
+                    <div class="push-sub-item">
+                        <div class="avatar-circle${s.name ? '' : ' v'}">${s.name ? escHtml(String(s.name).charAt(0)) : '👤'}</div>
+                        <div class="sub-info">
+                            <b>${s.name ? escHtml(s.name) : 'زائر'}${s.phone ? ` <small style="display:inline; color:#999;">${escHtml(s.phone)}</small>` : ''}</b>
+                            <small>📱 ${escHtml(s.device || '—')} · اشترك: ${fmtDate(s.created_at)}${s.last_sent ? ` · آخر إشعار: ${fmtDate(s.last_sent)}` : ''}</small>
+                        </div>
+                        <div class="sub-count"><b>${s.sent_count || 0}</b><span>إشعار وصله</span></div>
+                    </div>`).join('') : '<p style="text-align:center; color:var(--primary);">لسه مفيش مشتركين — أول عميل يفعّل الإشعارات هيظهر هنا.</p>'}
+            `;
+        }
+
+        function escHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+        function fmtDate(d) { try { return d ? new Date(d).toLocaleDateString('en-GB') : '—'; } catch (e) { return '—'; } }
 
         // ====== Admin Orders Management ======
         async function loadAdminOrders() {
@@ -1568,9 +1771,9 @@
             let w=window.open('','_blank'); w.document.write(`<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>فاتورة</title><style>body{font-family:Tajawal,sans-serif;padding:20px;max-width:800px;margin:auto;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #ddd;padding:8px;text-align:center;}th{background:#00695c;color:#fff;}.total{text-align:left;font-weight:bold;color:#00695c;}.notes{background:#f4f7f6;padding:10px;border-radius:8px;margin-top:15px;}</style></head><body><h1 style="color:#00695c;">Tree Pharma</h1><h3>العميل: ${n} - ${p}</h3><p>العنوان: ${a}</p><p>التاريخ: ${new Date().toLocaleDateString('en-GB')}</p><p style="background:#e0f2f1;padding:10px;border-radius:8px;">طريقة الدفع: ${m}</p>${notes?`<div class="notes"><strong>ملاحظات:</strong> ${notes}</div>`:''}<table><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>${r}</table><h2 class="total">الإجمالي: ${t} ج.م</h2><script>window.print()<\/script></body></html>`); w.document.close();
         }
 
-        // ====== تبديل أقسام لوحة الأدمن (الرئيسية - المبيعات - المخزن) ======
+        // ====== تبديل أقسام لوحة الأدمن (الرئيسية - المبيعات - المخزن - الإشعارات) ======
         function switchAdminView(v, e) {
-            ['main','sales','inventory'].forEach(x=>document.getElementById('adminView-'+x).style.display='none');
+            ['main','sales','inventory','notify'].forEach(x=>document.getElementById('adminView-'+x).style.display='none');
             document.getElementById('adminView-'+v).style.display='block';
             document.querySelectorAll('#adminNav .nav-item').forEach(n=>n.classList.remove('active'));
             if(e) e.currentTarget.classList.add('active');
