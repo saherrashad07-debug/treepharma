@@ -30,14 +30,14 @@ function serviceHeaders() {
 }
 
 // قراية كل الاشتراكات (على دفعات لو القايمة كبرت) + إزالة أي تكرار
-async function getAllSubs() {
+// phone (اختياري): لو موجود بنبعت لعميل واحد بس — اللي حالة طلبه اتغيرت
+async function getAllSubs(phone) {
     const rows = [];
     let offset = 0;
     while (true) {
-        const r = await fetch(
-            `${SUPABASE_URL}/rest/v1/push_subscriptions?select=id,endpoint,p256dh,auth_key,sent_count&order=id.asc&limit=1000&offset=${offset}`,
-            { headers: serviceHeaders() }
-        );
+        let q = `${SUPABASE_URL}/rest/v1/push_subscriptions?select=id,endpoint,p256dh,auth_key,sent_count&order=id.asc&limit=1000&offset=${offset}`;
+        if (phone) q += `&phone=eq.${encodeURIComponent(phone)}`;
+        const r = await fetch(q, { headers: serviceHeaders() });
         if (!r.ok) throw new Error('failed to read subscriptions');
         const batch = await r.json();
         rows.push(...batch);
@@ -57,7 +57,7 @@ module.exports = async (req, res) => {
         if (!(await isAdmin(token))) return res.status(401).json({ error: 'غير مصرح لك بالإرسال' });
 
         // (2) التحقق من البيانات
-        const { title, body, url } = req.body || {};
+        const { title, body, url, phone } = req.body || {};
         if (!title || !body) return res.status(400).json({ error: 'العنوان ونص الإشعار مطلوبين' });
 
         // (3) مفاتيح الإرسال (سرية — محفوظة في Vercel)
@@ -67,8 +67,8 @@ module.exports = async (req, res) => {
             process.env.VAPID_PRIVATE_KEY
         );
 
-        // (4) الإرسال لكل مشترك
-        const subs = await getAllSubs();
+        // (4) الإرسال لكل المشتركين (أو لعميل واحد لو حددنا رقمه — تغيير حالة طلبه)
+        const subs = await getAllSubs(phone || null);
         let sent = 0, failed = 0, removed = 0;
 
         await Promise.all(subs.map(async (s) => {
