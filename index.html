@@ -584,16 +584,32 @@
                 <div id="adminView-sales" class="admin-view-section" style="display:none;">
                     <div class="admin-box">
                         <h3><span class="icon">📦</span> إدارة الطلبات</h3>
-                        <p style="font-size:14px; color:var(--text-color); margin-bottom:15px;">عرض كل الطلبات</p>
-                        <button class="admin-btn" style="background:#004d40; margin-bottom:15px;" onclick="loadAdminOrders()">عرض كل الطلبات</button>
+                        <p style="font-size:14px; color:var(--text-color); margin-bottom:15px;">الطلبات بتتحدث تلقائياً: أول ما تفتح اللوحة، وكل 30 ثانية، ولما ترجع للموقع من الخلفية.</p>
+                        <!-- ====== فلترة الطلبات بالتاريخ: يوم واحد أو فترة من تاريخ لتاريخ ====== -->
+                        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px;">
+                            <span style="font-size:14px; font-weight:bold;">📅 من:</span>
+                            <input type="date" id="ordDateFrom" class="status-select" style="direction:ltr; min-width:150px;">
+                            <span style="font-size:14px; font-weight:bold;">إلى:</span>
+                            <input type="date" id="ordDateTo" class="status-select" style="direction:ltr; min-width:150px;">
+                        </div>
+                        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                            <button class="admin-btn" style="background:#00695c; width:auto; padding:10px 16px; font-size:14px;" onclick="loadAdminOrders()">🔍 عرض النتائج</button>
+                            <button class="admin-btn" style="background:#78909c; width:auto; padding:10px 16px; font-size:14px;" onclick="clearOrdersDateFilter()">↩ كل الطلبات</button>
+                            <button class="admin-btn" style="background:#004d40; width:auto; padding:10px 12px; font-size:13px;" onclick="setOrdersQuickRange('today')">النهاردة</button>
+                            <button class="admin-btn" style="background:#004d40; width:auto; padding:10px 12px; font-size:13px;" onclick="setOrdersQuickRange('week')">آخر 7 أيام</button>
+                            <button class="admin-btn" style="background:#004d40; width:auto; padding:10px 12px; font-size:13px;" onclick="setOrdersQuickRange('month')">الشهر ده</button>
+                        </div>
+                        <div id="ordersFilterInfo" style="font-size:13px; color:var(--primary); margin-bottom:12px; font-weight:bold;"></div>
+                        <button class="admin-btn" style="background:#004d40; margin-bottom:15px;" onclick="loadAdminOrders()">🔄 تحديث الطلبات دلوقتي</button>
                         <div id="adminOrdersList"></div>
                     </div>
 
                     <div class="admin-box">
                         <h3><span class="icon">📊</span> التقارير والمبيعات</h3>
-                        <p style="font-size:14px; color:var(--text-color); margin-bottom:15px;">أكثر الأصناف مبيعاً وأفضل العملاء مرتبة في دوائر مرقمة.</p>
+                        <p style="font-size:14px; color:var(--text-color); margin-bottom:15px;">أكثر الأصناف مبيعاً وأفضل العملاء — التقارير بتتبع فترة التاريخ المختارة فوق في إدارة الطلبات.</p>
                         <button class="admin-btn" style="background:#004d40; margin-bottom:15px;" onclick="loadReports()">عرض التقارير التفصيلية</button>
                         <div id="reportsContainer" style="display:none;">
+                            <div id="reportsPeriodSummary" style="background:var(--secondary-bg); border:1px solid var(--border-color); border-radius:12px; padding:12px 16px; margin-bottom:15px; font-size:14px; font-weight:bold; color:var(--primary);"></div>
                             <div class="report-list"><h4>🏆 أكثر الأصناف مبيعاً</h4><div id="topProducts"></div></div>
                             <div class="report-list"><h4>👥 أفضل العملاء</h4><div id="topCustomers"></div></div>
                         </div>
@@ -1490,8 +1506,14 @@
             // (2-ب) مهلة أمان: لو الإرسال علِق (لا نجح ولا فشل) بعد 30 ثانية، افتح القفل من غير إرجاع السلة
             // (الطلب غالباً وصل فعلاً — إرجاع السلة هنا ممكن يعمل طلب مكرر حقيقي)
             let settled = false;
+            // (5) التسجيل في الداتابيز منفصل تماماً عن قناة جوجل/الواتساب: بيحصل فوراً وقبل أي حاجة تانية
+            // العلم ده بيختم "مرة واحدة لكل طلب" — فمستحيل الطلب يتكرر مهما اتعادت المحاولات
+            let orderSavedToDB = false;
+            const orderRow = {customer_name:n,customer_phone:p,customer_address:a,items:orderData.items,total_amount:t,notes:notes,status:'pending'};
+            const saveOrderToDBOnce = () => { if (orderSavedToDB) return; orderSavedToDB = true; saveOrderToDB(orderRow); };
             const hangGuard = setTimeout(() => {
                 if (settled) return;
+                saveOrderToDBOnce();
                 isSendingOrder = false; lastOrderReceipt = null;
                 btn.disabled = false; btn.style.opacity = ''; btn.style.cursor = ''; btn.innerHTML = 'تأكيد الطلب';
                 showToast("الاتصال بطيء — طلبك مسجل في تبويب طلباتي، ولو لم يصلنا سنتواصل معك","error");
@@ -1504,19 +1526,21 @@
             cart=[]; updateCartDisplay(); updateCartBadge();
             fetch("https://script.google.com/macros/s/AKfycbxsZ88Sk_3rWPhUSf4BaSVPoqey4K296wxqLLe-yPqHdDWEU3Qz7w8aBQKsgmt5VCik/exec",{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({name:n,phone:p,address:a,items:it,total:t,notes:notes})}).then(()=>{
                 settled = true; clearTimeout(hangGuard);
+                // التسجيل عند الأدمن بيحصل الأول — حتى لو الفاتورة أو أي خطوة بعدها فشلت، الطلب محفوظ
+                saveOrderToDBOnce();
                 showToast("تم استلام طلبك ✔️");
-                generateInvoice();
-                // الإدخال في الداتابيز بيحصل بس بعد نجاح الإرسال — كده مفيش أي فرصة إن الطلب يتسجل مرتين
-                sb.from('orders').insert([{customer_name:n,customer_phone:p,customer_address:a,items:orderData.items,total_amount:t,notes:notes,status:'pending'}]).then(({error})=>{if(error)console.error(error);});
+                try { generateInvoice(); } catch (e) { console.error('فاتورة:', e); }
                 document.getElementById('clientName').value=''; document.getElementById('clientAddress').value=''; document.getElementById('clientPhone').value=''; document.getElementById('orderNotes').value='';
                 setTimeout(()=>switchView('home',null),1500);
             }).catch(()=>{
-                // (4) فشل حقيقي في الشبكة: ارجّع السلة وامسح الطلب من التاريخ والزرار يفتح تاني للعميل يحاول من جديد
+                // (4) قناة جوجل/الواتساب فشلت: مش مشكلة — الطلب اتسجل في الداتابيز والأدمن شايفه في اللوحة
+                // مفيش إرجاع للسلة نهائياً — كده مستحيل الطلب يتكرر لو العميل دوس تاني
                 settled = true; clearTimeout(hangGuard);
-                cart = lastOrderReceipt.cart; lastOrderReceipt = null;
-                myOrders.shift(); localStorage.setItem('treePharma_orders',JSON.stringify(myOrders)); renderOrders();
-                updateCartDisplay(); updateCartBadge();
-                showToast("خطأ بالشبكة، برجاء المحاولة مرة أخرى","error");
+                saveOrderToDBOnce();
+                showToast("تم استلام طلبك ✔️");
+                try { generateInvoice(); } catch (e) { console.error('فاتورة:', e); }
+                document.getElementById('clientName').value=''; document.getElementById('clientAddress').value=''; document.getElementById('clientPhone').value=''; document.getElementById('orderNotes').value='';
+                setTimeout(()=>switchView('home',null),1500);
             }).finally(()=>{
                 // مهلة الأمان بتفتح القفل لوحدها في حالة التعليق؛ هنا بنفتحه فوراً بعد نجاح/فشل فعلي
                 if (settled) {
@@ -1524,6 +1548,40 @@
                     btn.disabled = false; btn.style.opacity = ''; btn.style.cursor = ''; btn.innerHTML = 'تأكيد الطلب';
                 }
             });
+        }
+
+        // ====== تسجيل الطلبات في الداتابيز بذكاء: مفيش طلب بيضيع خالص =====
+        // 3 محاولات فورية، ولو فشلوا كلهم (النت وقع مثلاً) الطلب بيتخزن على الموبايل
+        // وبيتحاول تاني تلقائياً أول ما الموقع يتفتح تاني أو كل 30 ثانية — لحد ما يدخل
+        function saveOrderToDB(row, attempt) {
+            attempt = attempt || 1;
+            sb.from('orders').insert([row]).then(({ error }) => {
+                if (!error) return;
+                console.error('فشل تسجيل الطلب في الداتابيز:', error);
+                if (attempt < 3) { setTimeout(() => saveOrderToDB(row, attempt + 1), attempt * 3000); return; }
+                queuePendingOrder(row);
+            }).catch(() => {
+                if (attempt < 3) { setTimeout(() => saveOrderToDB(row, attempt + 1), attempt * 3000); return; }
+                queuePendingOrder(row);
+            });
+        }
+        function queuePendingOrder(row) {
+            try {
+                const q = JSON.parse(localStorage.getItem('treePharma_pendingOrders') || '[]');
+                if (!q.some(x => x.customer_phone === row.customer_phone && Number(x.total_amount) === Number(row.total_amount) && JSON.stringify(x.items) === JSON.stringify(row.items))) q.push(row);
+                localStorage.setItem('treePharma_pendingOrders', JSON.stringify(q));
+            } catch (e) {}
+        }
+        async function flushPendingOrders() {
+            let q = [];
+            try { q = JSON.parse(localStorage.getItem('treePharma_pendingOrders') || '[]'); } catch (e) {}
+            if (!q.length) return;
+            const rest = [];
+            for (const row of q) {
+                try { const { error } = await sb.from('orders').insert([row]); if (error) rest.push(row); }
+                catch (e) { rest.push(row); }
+            }
+            try { localStorage.setItem('treePharma_pendingOrders', JSON.stringify(rest)); } catch (e) {}
         }
 
         async function fetchDashboardStats() {
@@ -1538,11 +1596,54 @@
         }
 
         // ====== Admin Orders Management ======
-        async function loadAdminOrders() {
-            const { data, error } = await sb.from('orders').select('*').order('created_at', { ascending: false }).limit(50);
-            if (error || !data) { showToast("خطأ في جلب الطلبات", "error"); return; }
+        let adminOrdersLastSig = ''; // بصمة آخر قايمة طلبات اتعرضت — التحديث التلقائي بيعيد الرسم بس لو فيه جديد
+        let adminOrdersCount = 0;
+        // قراية فلتر التاريخ من الحقول وتحويله لبداية اليوم / آخر اليوم (بتوقيت مصر المحلي)
+        function getOrdersDateFilter() {
+            const fv = document.getElementById('ordDateFrom') ? document.getElementById('ordDateFrom').value : '';
+            const tv = document.getElementById('ordDateTo') ? document.getElementById('ordDateTo').value : '';
+            let from = null, to = null;
+            if (fv) { const [y, m, d] = fv.split('-').map(Number); from = new Date(y, m - 1, d, 0, 0, 0, 0); }
+            if (tv) { const [y, m, d] = tv.split('-').map(Number); to = new Date(y, m - 1, d, 23, 59, 59, 999); }
+            return { from: from, to: to };
+        }
+        function fmtDate(d) { return d ? (d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear()) : ''; }
+        function toLocalDateISO(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+        // اختصارات جاهزة: النهاردة / آخر 7 أيام / من أول الشهر ده للنهاردة
+        function setOrdersQuickRange(kind) {
+            const now = new Date();
+            const from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            if (kind === 'week') from.setDate(from.getDate() - 6);
+            else if (kind === 'month') from.setDate(1);
+            document.getElementById('ordDateFrom').value = toLocalDateISO(from);
+            document.getElementById('ordDateTo').value = toLocalDateISO(now);
+            loadAdminOrders();
+        }
+        function clearOrdersDateFilter() {
+            document.getElementById('ordDateFrom').value = '';
+            document.getElementById('ordDateTo').value = '';
+            loadAdminOrders();
+        }
+        async function loadAdminOrders(silent) {
+            const f = getOrdersDateFilter();
+            if (f.from && f.to && f.from > f.to) { if (!silent) showToast("تاريخ (من) لازم يكون قبل تاريخ (إلى)","error"); return; }
+            let q = sb.from('orders').select('*');
+            if (f.from) q = q.gte('created_at', f.from.toISOString());
+            if (f.to) q = q.lte('created_at', f.to.toISOString());
+            // بالفلتر بنزود الحد لـ 200 عشان شهر كامل مايتحذفمنه أي طلب
+            const { data, error } = await q.order('created_at', { ascending: false }).limit((f.from || f.to) ? 200 : 50);
+            if (error || !data) { if (!silent) showToast("خطأ في جلب الطلبات", "error"); return; }
             const listDiv = document.getElementById('adminOrdersList');
-            if (!data.length) { listDiv.innerHTML = '<p style="text-align:center;color:var(--primary);">لا توجد طلبات.</p>'; return; }
+            // سطر معلومات الفلتر فوق القايمة
+            const info = document.getElementById('ordersFilterInfo');
+            if (info) info.textContent = (f.from || f.to) ? ('📅 ' + (f.from ? 'من ' + fmtDate(f.from) + ' ' : '') + (f.to ? 'إلى ' + fmtDate(f.to) : '') + ' — ' + data.length + ' طلب') : '';
+            // بصمة البيانات + الفلتر: لو متغيرتش عن المعروض مفيش إعادة رسم — عشان التحديث التلقائي ميقلقش الأدمن وهو واقف على قايمة الحالة
+            const sig = JSON.stringify([f.from ? f.from.getTime() : 0, f.to ? f.to.getTime() : 0, data.map(o => [o.id, o.status, o.total_amount, o.customer_name, o.customer_phone, o.created_at])]);
+            if (sig === adminOrdersLastSig && listDiv.innerHTML) { if (!silent) showToast("مفيش طلبات جديدة ✔️"); return; }
+            // طلب جديد ظهر بعد ما اللوحة كانت محملة قبل كده → نبه الأدمن على طول
+            if (adminOrdersLastSig && data.length > adminOrdersCount) showToast('🛒 وصل طلب جديد!');
+            adminOrdersLastSig = sig; adminOrdersCount = data.length;
+            if (!data.length) { listDiv.innerHTML = '<p style="text-align:center;color:var(--primary);">' + ((f.from || f.to) ? 'مفيش طلبات في الفترة المختارة 📅' : 'لا توجد طلبات.') + '</p>'; return; }
             listDiv.innerHTML = data.map(o => `
                 <div class="admin-order-item">
                     <div class="admin-order-header">
@@ -1578,9 +1679,17 @@
         }
 
         async function loadReports() {
-            const{data}=await sb.from('orders').select('*');
-            if(!data||!data.length){showToast("لا توجد طلبات","error");return;}
-            let ps={},cs={}; data.forEach(o=>{if(!cs[o.customer_name])cs[o.customer_name]={orders:0,total:0};cs[o.customer_name].orders++;cs[o.customer_name].total+=parseFloat(o.total_amount||0);if(Array.isArray(o.items))o.items.forEach(i=>{if(!ps[i.name])ps[i.name]={qty:0,revenue:0};ps[i.name].qty+=i.qty;ps[i.name].revenue+=i.price*i.qty;});});
+            // التقارير بتتبع نفس فترة التاريخ المختارة في إدارة الطلبات فوق
+            const f = getOrdersDateFilter();
+            let q = sb.from('orders').select('*');
+            if (f.from) q = q.gte('created_at', f.from.toISOString());
+            if (f.to) q = q.lte('created_at', f.to.toISOString());
+            const { data } = await q;
+            if(!data||!data.length){showToast((f.from||f.to)?"مفيش طلبات في الفترة المختارة 📅":"لا توجد طلبات","error");return;}
+            let ps={},cs={},total=0; data.forEach(o=>{total+=parseFloat(o.total_amount||0);if(!cs[o.customer_name])cs[o.customer_name]={orders:0,total:0};cs[o.customer_name].orders++;cs[o.customer_name].total+=parseFloat(o.total_amount||0);if(Array.isArray(o.items))o.items.forEach(i=>{if(!ps[i.name])ps[i.name]={qty:0,revenue:0};ps[i.name].qty+=i.qty;ps[i.name].revenue+=i.price*i.qty;});});
+            // ملخص الفترة: عدد الطلبات وإجمالي المبيعات في المدى المختار
+            const sum = document.getElementById('reportsPeriodSummary');
+            if (sum) sum.textContent = '📅 ' + (f.from ? 'من ' + fmtDate(f.from) + ' ' : '') + (f.to ? 'إلى ' + fmtDate(f.to) : 'كل الفترات') + ' — 🧾 ' + data.length + ' طلب — 💰 ' + total.toFixed(2) + ' ج.م';
             document.getElementById('topProducts').innerHTML=Object.entries(ps).sort((a,b)=>b[1].qty-a[1].qty).map(([n,s],i)=>`<div class="report-list-item"><div style="display:flex;align-items:center;"><span class="rank-circle">${i+1}</span><span>${n}</span></div><span>${s.qty} (${s.revenue.toFixed(2)} ج.م)</span></div>`).join('');
             document.getElementById('topCustomers').innerHTML=Object.entries(cs).sort((a,b)=>b[1].orders-a[1].orders).map(([n,s],i)=>`<div class="report-list-item"><div style="display:flex;align-items:center;"><span class="rank-circle">${i+1}</span><span>${n}</span></div><span>${s.orders} (${s.total.toFixed(2)} ج.م)</span></div>`).join('');
             document.getElementById('reportsContainer').style.display='block'; showToast("تم تحميل التقارير ✔️");
@@ -1606,6 +1715,7 @@
             document.getElementById('adminView-'+v).style.display='block';
             document.querySelectorAll('#adminNav .nav-item').forEach(n=>n.classList.remove('active'));
             if(e) e.currentTarget.classList.add('active');
+            if(v==='sales') loadAdminOrders(true); // تحديث الطلبات كل مرة الأدمن يفتح تاب المبيعات
             if(v==='inventory') { renderActiveOffersSummary(); renderActiveBestsellersSummary(); loadHeroSlidesAdmin(); }
             window.scrollTo({top:0, behavior:'smooth'});
         }
@@ -1617,7 +1727,7 @@
                 document.getElementById('adminDashboard').style.display='block';
                 // إظهار فوتر الأدمن
                 document.getElementById('adminNav').classList.add('active');
-                loadAdminProducts();fetchDashboardStats();fetchAdminSettings();renderActiveOffersSummary();renderActiveBestsellersSummary();loadHeroSlidesAdmin();
+                loadAdminProducts();fetchDashboardStats();fetchAdminSettings();renderActiveOffersSummary();renderActiveBestsellersSummary();loadHeroSlidesAdmin();loadAdminOrders(true);
             } 
         }
         async function adminLogin() { const e=document.getElementById('adminEmail').value,p=document.getElementById('adminPass').value; const {error}=await sb.auth.signInWithPassword({email:e,password:p}); if(error)showToast("بيانات خاطئة","error"); else {showToast("تم الدخول");checkAdminSession();} }
@@ -2178,7 +2288,8 @@
 
         if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(e=>console.error(e)));}
         // مزامنة حالات الطلبات أول ما الموقع يفتح + كل 30 ثانية طالما العميل واقف على تاب طلباتي
-        window.addEventListener('load', () => { try { syncOrderStatuses(); } catch (e) {} });
+        // + إدخال أي طلب كان اتخزن محلياً وقت ما النت كان واقع — مفيش طلب بيضيع خالص
+        window.addEventListener('load', () => { try { syncOrderStatuses(); flushPendingOrders(); } catch (e) {} });
         // تنظيف بقايا نظام الإشعارات الملغي: مسح أي اشتراك إشعارات قديم من متصفح الزائر وعلاماته
         window.addEventListener('load', () => { try {
             localStorage.removeItem('tp_push'); localStorage.removeItem('tp_push_asked_at');
@@ -2188,10 +2299,28 @@
         } catch (e) {} });
         setInterval(() => {
             try {
+                flushPendingOrders();
                 const ov = document.getElementById('view-orders');
                 if (ov && ov.style.display === 'block' && !document.hidden) syncOrderStatuses();
             } catch (e) {}
         }, 30000);
+        // ====== تحديث تلقائي لبيانات الأدمن: الطلب بيوصل من غير ريفرش =====
+        // كل 30 ثانية طالما لوحة الأدمن فاتحة (الرسم بيحصل بس لو البيانات اتغيرت فعلاً)
+        setInterval(() => {
+            try {
+                const ad = document.getElementById('adminDashboard');
+                if (!document.hidden && ad && ad.style.display === 'block') { loadAdminOrders(true); fetchDashboardStats(); }
+            } catch (e) {}
+        }, 30000);
+        // ولما ترجع للموقع من الخلفية (فتح التطبيق أو التاب من جديد) → حدّت على طول
+        function refreshAdminDataIfOpen() {
+            try {
+                const ad = document.getElementById('adminDashboard');
+                if (!document.hidden && ad && ad.style.display === 'block') { loadAdminOrders(true); fetchDashboardStats(); }
+            } catch (e) {}
+        }
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshAdminDataIfOpen(); });
+        window.addEventListener('focus', refreshAdminDataIfOpen);
         let dp; const ib=document.getElementById('installAppBtn');
         // ====== منطق زر "تحميل الابليكشن" ======
         // الرسالة تظهر على آيفون فقط (مش أندرويد، مش ديسكتوب، مش لابتوب)
