@@ -358,8 +358,6 @@
         .admin-order-item { background: var(--secondary-bg); padding: 15px; border-radius: 12px; margin-bottom: 15px; border: 1px solid var(--border-color); }
         .admin-order-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
         .status-select { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--input-bg); color: var(--text-color); font-size: 14px; cursor: pointer; }
-        .wa-btn { display: block; width: 100%; margin-top: 8px; padding: 8px 12px; border-radius: 8px; border: none; background: #25D366; color: #fff; font-size: 13px; font-weight: bold; cursor: pointer; font-family: inherit; }
-        .wa-btn:active { background: #1eb856; }
 
         @media (max-width: 600px) { 
             header { flex-direction: column; text-align: center; padding: 15px; }
@@ -1540,13 +1538,11 @@
         }
 
         // ====== Admin Orders Management ======
-        let adminOrdersCache = []; // نسخة من الطلبات المعروضة — بنستخدمها في زرار الواتساب
         async function loadAdminOrders() {
             const { data, error } = await sb.from('orders').select('*').order('created_at', { ascending: false }).limit(50);
             if (error || !data) { showToast("خطأ في جلب الطلبات", "error"); return; }
             const listDiv = document.getElementById('adminOrdersList');
             if (!data.length) { listDiv.innerHTML = '<p style="text-align:center;color:var(--primary);">لا توجد طلبات.</p>'; return; }
-            adminOrdersCache = data;
             listDiv.innerHTML = data.map(o => `
                 <div class="admin-order-item">
                     <div class="admin-order-header">
@@ -1556,13 +1552,12 @@
                         </div>
                         <div style="text-align:left;">
                             <strong>${o.total_amount} ج.م</strong><br>
-                            <select id="status_${o.id}" class="status-select" onchange="updateOrderStatus('${o.id}', this.value, '${String(o.customer_phone || '').replace(/[^0-9+]/g, '')}')">
+                            <select class="status-select" onchange="updateOrderStatus('${o.id}', this.value)">
                                 <option value="pending" ${o.status==='pending'?'selected':''}>قيد الانتظار</option>
                                 <option value="confirmed" ${o.status==='confirmed'?'selected':''}>تم التأكيد</option>
                                 <option value="shipping" ${o.status==='shipping'?'selected':''}>في الطريق</option>
                                 <option value="delivered" ${o.status==='delivered'?'selected':''}>تم التوصيل</option>
                             </select>
-                            <button class="wa-btn" onclick="sendOrderWhatsApp('${o.id}')">💬 ابعت التحديث واتساب</button>
                         </div>
                     </div>
                     <div style="font-size:14px;">${o.customer_address}</div>
@@ -1574,37 +1569,12 @@
             `).join('');
         }
 
-        async function updateOrderStatus(orderId, newStatus, customerPhone) {
+        async function updateOrderStatus(orderId, newStatus) {
             const { error } = await sb.from('orders').update({ status: newStatus }).eq('id', orderId);
             if (!error) {
                 showToast("تم تحديث حالة الطلب ✔️");
             }
             else showToast("فشل التحديث", "error");
-        }
-
-        // تنسيق رقم الموبايل لصيغة واتساب الدولية (مصر: 010xxxxxxxx → 2010xxxxxxxx)
-        function waPhone(p) {
-            let d = String(p || '').replace(/[^0-9]/g, '');
-            if (d.startsWith('0020')) d = d.slice(2);
-            else if (d.startsWith('0')) d = '20' + d.slice(1);
-            else if (d.length === 10) d = '20' + d;
-            return d;
-        }
-
-        // تحديث الطلب على واتساب — بيشتغل مع أي موبايل في العالم
-        // ضغطة واحدة من الأدمن والرسالة بتتكتب لوحدها باسم العميل وحالة طلبه
-        function sendOrderWhatsApp(orderId) {
-            try {
-                const o = adminOrdersCache.find(x => String(x.id) === String(orderId));
-                if (!o) return;
-                const wp = waPhone(o.customer_phone);
-                if (!wp || wp.length < 12) { showToast('رقم موبايل العميل مش مكتمل', 'error'); return; }
-                const sel = document.getElementById('status_' + orderId);
-                const st = sel ? sel.value : (o.status || 'pending');
-                const emo = { 'confirmed': ' ✔️', 'shipping': ' 🚚', 'delivered': ' 🎉' }[st] || '';
-                const msg = 'مرحباً ' + (o.customer_name || 'عميلنا العزيز') + ' 👋\nتحديث طلبك من صيدلية تري فارما 🌿\nطلبك بقى: ' + (statusTranslations[st] || st) + emo + '\nشكراً لثقتك بنا 💚';
-                window.open('https://wa.me/' + wp + '?text=' + encodeURIComponent(msg), '_blank');
-            } catch (e) {}
         }
 
         async function loadReports() {
