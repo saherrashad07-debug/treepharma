@@ -1896,7 +1896,8 @@
         async function bulkUploadImages() {
             const inp=document.getElementById('bulkImageInput'),st=document.getElementById('bulkUploadStatus');
             if(!inp.files.length){showToast("اختر صوراً","error");return;}
-            const {data:p}=await sb.from('products').select('id,name');
+            // بنجيب كل الأصناف على دفعات عشان Supabase بترجع 1000 صف كحد أقصى — عشان المطابقة تشوف كل الأصناف
+            let p=[];{let from=0;while(true){const{data}=await sb.from('products').select('id,name').order('id').range(from,from+999);if(!data||!data.length)break;p=p.concat(data);if(data.length<1000)break;from+=1000;}}
             let up=0,un=0,fl=0; const tot=inp.files.length;
             const failed=[], unmatched=[], uploaded=[];
             // شريط تقدم واضح
@@ -2290,7 +2291,9 @@
         // ====== تحميل كل صور الأصناف في ملف مضغوط واحد ======
         // كل صورة بتاخد اسم الصنف نفسه عشان تعرفها بسهولة لما ترفعها تاني على الموقع
         function safeImageFileName(name) {
-            let s = String(name || '').trim().replace(/[\\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ');
+            // بنشيل الرموز الممنوعة في ويندوز من غير ما نغيّر أي حاجة تانية في الاسم (مش بنحط مكانها مسافة)
+            // عشان لو رفعت الصور تاني بالرفع الجماعي، اسم الملف يطابق اسم الصنف بالظبط
+            let s = String(name || '').replace(/[\\\/:*?"<>|]/g, '').trim().replace(/[. ]+$/, '');
             if (s.length > 100) s = s.slice(0, 100);
             return s || 'صنف';
         }
@@ -2354,8 +2357,25 @@
             const original = btn.innerHTML;
             btn.disabled = true; btn.style.opacity = '0.6'; btn.style.cursor = 'not-allowed';
             try {
-                const { data } = await sb.from('products').select('name,image_url').not('image_url', 'is', null).order('name');
-                const rows = (data || []).filter(p => p && p.image_url && /^https?:\/\//i.test(p.image_url));
+                // بنجيب الأصناف اللي عندها صور فعلية على دفعات (pagination)
+                // عشان Supabase بترجع 1000 صف كحد أقصى لو طلبنا كل حاجة مرة واحدة — وده كان سبب إن التحميل جاب 103 بس!
+                // والفلتر ilike بيستبعد الأصناف اللي روابطها فاضية وبيجيب بس روابط الصور الحقيقية
+                const PAGE = 1000;
+                let rows = [], from = 0;
+                while (true) {
+                    const { data, error } = await sb.from('products')
+                        .select('name,image_url')
+                        .ilike('image_url', 'http*')
+                        .order('id') // ترتيب بعمود فريد — ضروري عشان تقسيم الصفحات ما يسقطش ولا يكرر صفوف
+                        .range(from, from + PAGE - 1);
+                    if (error) throw error;
+                    if (!data || !data.length) break;
+                    rows = rows.concat(data);
+                    if (data.length < PAGE) break; // آخر صفحة
+                    from += PAGE;
+                }
+                // فحص أمان زيادة: نتأكد إن كل رابط يبدأ بـ http فعلاً
+                rows = rows.filter(p => p && p.image_url && /^https?:\/\//i.test(p.image_url));
                 if (!rows.length) { showToast('مفيش أصناف فيها صور', 'error'); return; }
                 const files = [], failed = [], used = {};
                 let done = 0;
