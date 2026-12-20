@@ -570,7 +570,8 @@
                     <div class="admin-box">
                         <h3><span class="icon">📦</span> الأصناف الحالية</h3>
                         <input type="text" id="adminSearchInput" class="admin-input" placeholder="ابحث عن صنف..." oninput="filterAdminProducts()" style="margin-bottom: 10px;">
-                        <button class="admin-btn" style="background:#1976d2; margin-bottom: 20px;" onclick="showNoImageReport()">📋 عرض الأصناف بدون صور</button>
+                        <button class="admin-btn" style="background:#1976d2; margin-bottom: 10px;" onclick="showNoImageReport()">📋 عرض الأصناف بدون صور</button>
+                        <button class="admin-btn" id="downloadImagesBtn" style="background:#00695c; margin-bottom: 20px;" onclick="downloadAllProductImages()">📸 تحميل كل صور الأصناف (باسم كل صنف)</button>
                         <div id="adminProductList"></div>
                     </div>
                     
@@ -2285,6 +2286,117 @@
         async function updateProduct(id){const n=document.getElementById(`n_${id}`).value,p=document.getElementById(`p_${id}`).value,f=document.getElementById(`i_${id}`);if(!n||!p){showToast("أدخل الاسم والسعر","error");return;}let u={name:n,price:parseFloat(p)};const dEl=document.getElementById(`d_${id}`);if(dEl){u.discount=parseFloat(dEl.value)||0;}if(f.files.length){const file=f.files[0];let ext=file.name.split('.').pop().toLowerCase();if(!['jpg','jpeg','png','webp','gif'].includes(ext))ext='jpg';const path=`${Date.now()}.${ext}`;const{error:ue}=await sb.storage.from('products').upload(path,file,{contentType:file.type||'image/jpeg'});if(ue){showToast("فشل رفع الصورة","error");return;}u.image_url=`${SUPABASE_URL}/storage/v1/object/public/products/${path}`;}const{error}=await sb.from('products').update(u).eq('id',id);if(!error){showToast("تم التحديث ✔️");loadAdminProducts();fetchProducts();}}
         async function deleteProduct(id){if(!confirm("حذف نهائي؟"))return;const{error}=await sb.from('products').delete().eq('id',id);if(!error){showToast("تم الحذف");loadAdminProducts();fetchProducts();fetchDashboardStats();}}
         async function deleteAllProducts(){if(!confirm("مسح الكل؟"))return;const{error}=await sb.from('products').delete().neq('id',0);if(!error){showToast("تم المسح");loadAdminProducts();fetchProducts();fetchDashboardStats();}}
+
+        // ====== تحميل كل صور الأصناف في ملف مضغوط واحد ======
+        // كل صورة بتاخد اسم الصنف نفسه عشان تعرفها بسهولة لما ترفعها تاني على الموقع
+        function safeImageFileName(name) {
+            let s = String(name || '').trim().replace(/[\\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ');
+            if (s.length > 100) s = s.slice(0, 100);
+            return s || 'صنف';
+        }
+        function imageExtFromUrl(url, mime) {
+            try { const m = new URL(url).pathname.match(/\.([a-z0-9]{2,5})$/i); if (m) return '.' + m[1].toLowerCase(); } catch (e) {}
+            const t = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif' }[mime];
+            return t || '.jpg';
+        }
+        let zipCrcTable = null;
+        function zipCrc32(u8) {
+            if (!zipCrcTable) {
+                zipCrcTable = new Uint32Array(256);
+                for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); zipCrcTable[n] = c >>> 0; }
+            }
+            let crc = 0xFFFFFFFF;
+            for (let i = 0; i < u8.length; i++) crc = (zipCrcTable[(crc ^ u8[i]) & 0xFF] ^ (crc >>> 8)) >>> 0;
+            return (crc ^ 0xFFFFFFFF) >>> 0;
+        }
+        // بناء ملف ZIP بالكامل في المتصفح من غير مكتبات خارجية
+        // (تخزين بدون ضغط — الصور أصلها مضغوطة فمش هنكسب حاجة بالضغط وهنوفر ذاكرة)
+        function buildZipFile(files) {
+            const enc = new TextEncoder();
+            const names = files.map(f => enc.encode(f.name));
+            const crcs = files.map(f => zipCrc32(f.data));
+            let total = 22;
+            for (let i = 0; i < files.length; i++) total += 30 + names[i].length + files[i].data.length + 46 + names[i].length;
+            const zip = new Uint8Array(total);
+            let pos = 0;
+            const wU16 = v => { zip[pos++] = v & 255; zip[pos++] = (v >>> 8) & 255; };
+            const wU32 = v => { zip[pos++] = v & 255; zip[pos++] = (v >>> 8) & 255; zip[pos++] = (v >>> 16) & 255; zip[pos++] = (v >>> 24) & 255; };
+            const wBytes = b => { zip.set(b, pos); pos += b.length; };
+            const offsets = [];
+            const DOS_DATE = 23585; // 2026-01-01 بصيغة DOS — تاريخ صالح عشان برامج الفك تشتغل بلا مشاكل
+            for (let i = 0; i < files.length; i++) {
+                offsets.push(pos);
+                wU32(0x04034b50); // توقيع رأس الملف المحلي
+                wU16(20); wU16(0x0800); wU16(0); // الإصدار + علم UTF-8 (للأسماء العربي) + بدون ضغط
+                wU16(0); wU16(DOS_DATE); // الوقت + التاريخ
+                wU32(crcs[i]); wU32(files[i].data.length); wU32(files[i].data.length);
+                wU16(names[i].length); wU16(0);
+                wBytes(names[i]); wBytes(files[i].data);
+            }
+            const cdStart = pos;
+            for (let i = 0; i < files.length; i++) {
+                wU32(0x02014b50); // توقيع الدليل المركزي
+                wU16(20); wU16(20); wU16(0x0800); wU16(0);
+                wU16(0); wU16(DOS_DATE);
+                wU32(crcs[i]); wU32(files[i].data.length); wU32(files[i].data.length);
+                wU16(names[i].length); wU16(0); wU16(0); wU16(0); wU16(0); wU32(0);
+                wU32(offsets[i]);
+                wBytes(names[i]);
+            }
+            const cdSize = pos - cdStart;
+            wU32(0x06054b50); // نهاية الأرشيف
+            wU16(0); wU16(0); wU16(files.length); wU16(files.length);
+            wU32(cdSize); wU32(cdStart); wU16(0);
+            return zip;
+        }
+        async function downloadAllProductImages() {
+            const btn = document.getElementById('downloadImagesBtn');
+            const original = btn.innerHTML;
+            btn.disabled = true; btn.style.opacity = '0.6'; btn.style.cursor = 'not-allowed';
+            try {
+                const { data } = await sb.from('products').select('name,image_url').not('image_url', 'is', null).order('name');
+                const rows = (data || []).filter(p => p && p.image_url && /^https?:\/\//i.test(p.image_url));
+                if (!rows.length) { showToast('مفيش أصناف فيها صور', 'error'); return; }
+                const files = [], failed = [], used = {};
+                let done = 0;
+                const BATCH = 6; // بنحمل بالتوازي 6 صور في نفس اللحظة عشان يخلص بسرعة
+                for (let i = 0; i < rows.length; i += BATCH) {
+                    await Promise.all(rows.slice(i, i + BATCH).map(async p => {
+                        try {
+                            const res = await fetch(p.image_url);
+                            if (!res.ok) throw new Error('HTTP ' + res.status);
+                            const mime = res.headers.get('content-type') || '';
+                            const buf = new Uint8Array(await res.arrayBuffer());
+                            if (!buf.length) throw new Error('صورة فاضية');
+                            // لو صنفين ليهم نفس الاسم: التاني بياخد (2) والتالت (3) وهكذا
+                            const base = safeImageFileName(p.name);
+                            let name = base, n = 2;
+                            while (used[name]) { name = base + ' (' + (n++) + ')'; }
+                            used[name] = true;
+                            files.push({ name: name + imageExtFromUrl(p.image_url, mime), data: buf });
+                        } catch (e) { failed.push(p.name); }
+                    }));
+                    done = Math.min(i + BATCH, rows.length);
+                    btn.innerHTML = '⏳ جاري التحميل... ' + done + ' من ' + rows.length;
+                }
+                if (!files.length) { showToast('فشل تحميل الصور — اتأكد من النت وحاول تاني', 'error'); return; }
+                files.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+                btn.innerHTML = '📦 بجهز الملف المضغوط...';
+                const zip = buildZipFile(files);
+                const blob = new Blob([zip], { type: 'application/zip' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'صور-الأصناف-' + toLocalDateISO(new Date()) + '.zip';
+                document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+                showToast('تم تحميل ' + files.length + ' صورة' + (failed.length ? ' — و' + failed.length + ' فشلوا' : '') + ' ✔');
+            } catch (e) {
+                console.error(e); showToast('حصل خطأ في التحميل', 'error');
+            } finally {
+                btn.disabled = false; btn.style.opacity = ''; btn.style.cursor = '';
+                btn.innerHTML = original;
+            }
+        }
 
         if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(e=>console.error(e)));}
         // مزامنة حالات الطلبات أول ما الموقع يفتح + كل 30 ثانية طالما العميل واقف على تاب طلباتي
