@@ -571,7 +571,21 @@
                         <h3><span class="icon">📦</span> الأصناف الحالية</h3>
                         <input type="text" id="adminSearchInput" class="admin-input" placeholder="ابحث عن صنف..." oninput="filterAdminProducts()" style="margin-bottom: 10px;">
                         <button class="admin-btn" style="background:#1976d2; margin-bottom: 10px;" onclick="showNoImageReport()">📋 عرض الأصناف بدون صور</button>
-                        <button class="admin-btn" id="downloadImagesBtn" style="background:#00695c; margin-bottom: 20px;" onclick="downloadAllProductImages()">📸 تحميل كل صور الأصناف (باسم كل صنف)</button>
+                        <button class="admin-btn" id="downloadImagesBtn" style="background:#00695c; margin-bottom: 8px;" onclick="downloadAllProductImages()">📸 تحميل كل صور الأصناف (باسم كل صنف)</button>
+                        <p style="font-size:12px; color:var(--text-color); opacity:0.75; margin:0 0 20px;">بيحمّل صور كل الأصناف اللي في الداتابيز (الظاهرة والمخفية) باسم كل صنف — ولو فيه صور قديمة لسه في المخزن من أصناف اتمسحت نهائياً، هيسألك تنزلها معاها ولا لأ.</p>
+                        <button class="admin-btn" id="exportProductsBtn" style="background:#2e7d32; margin-bottom: 8px;" onclick="exportProductsExcel()">📊 تصدير كل الأصناف في ملف إكسيل</button>
+                        <p style="font-size:12px; color:var(--text-color); opacity:0.75; margin:0 0 20px;">نسخة احتياطية كاملة من الداتابيز: كل الأصناف بالأسعار والخصومات والعروض وروابط الصور — بنفس شكل ملف الاستيراد عشان تقدر ترجّعهم في أي وقت.</p>
+                        <button class="admin-btn" id="cleanupImagesBtn" style="background:#b71c1c; margin-bottom: 8px;" onclick="cleanupDeadImages()">🧹 مسح الصور الميتة من المخزن</button>
+                        <p style="font-size:12px; color:var(--text-color); opacity:0.75; margin:0 0 12px;">بيمسح بس الملفات المش مستخدمة في أي صنف ولا بانر (بقايا أصناف اتمسحت) — نزّل نسخة احتياطية الأول، والمسح نهائي ما بيرجعش.</p>
+                        <details id="cleanupHelp" style="margin:0 0 20px; font-size:13px; color:var(--text-color);">
+                            <summary style="cursor:pointer; font-weight:bold;">إزاي أفعّل المسح؟ (خطوة مرة واحدة — بس لو ظهرت رسالة صلاحية)</summary>
+                            <p style="margin:10px 0 6px;">لو الزرار قالك المسح محتاج صلاحية — افتح <b>supabase.com</b> ← مشروعك ← <b>SQL Editor</b> ← New query، الصق الكود ده ودوس <b>Run</b>، وبعدها ارجع دوّس المسح تاني:</p>
+                            <pre id="cleanupSql" style="background:rgba(0,0,0,0.06); padding:10px; border-radius:8px; white-space:pre-wrap; direction:ltr; text-align:left; font-size:12px; overflow-x:auto;">-- صلاحية مسح صور المنتجات (للأدمن المسجل دخول بس)
+create policy "products images delete"
+  on storage.objects for delete to authenticated
+  using (bucket_id = 'products');</pre>
+                            <button class="admin-btn" style="background:#455a64; padding:6px 14px; font-size:13px;" onclick="navigator.clipboard.writeText(document.getElementById('cleanupSql').textContent).then(()=>showToast('تم نسخ الكود ✔')).catch(()=>showToast('حدّد الكود وانسخه يدويًا','error'))">📋 نسخ الكود</button>
+                        </details>
                         <div id="adminProductList"></div>
                     </div>
                     
@@ -1510,6 +1524,9 @@
             // (5) التسجيل في الداتابيز منفصل تماماً عن قناة جوجل/الواتساب: بيحصل فوراً وقبل أي حاجة تانية
             // العلم ده بيختم "مرة واحدة لكل طلب" — فمستحيل الطلب يتكرر مهما اتعادت المحاولات
             let orderSavedToDB = false;
+            const orderData = {date:new Date().toLocaleDateString('en-GB'),items:[...cart],total:t,notes:notes,status:'pending',phone:p};
+            myOrders.unshift(orderData); if(myOrders.length>5)myOrders.pop();
+            localStorage.setItem('treePharma_orders',JSON.stringify(myOrders)); renderOrders();
             const orderRow = {customer_name:n,customer_phone:p,customer_address:a,items:orderData.items,total_amount:t,notes:notes,status:'pending'};
             const saveOrderToDBOnce = () => { if (orderSavedToDB) return; orderSavedToDB = true; saveOrderToDB(orderRow); };
             const hangGuard = setTimeout(() => {
@@ -1520,10 +1537,7 @@
                 showToast("الاتصال بطيء — طلبك مسجل في تبويب طلباتي، ولو لم يصلنا سنتواصل معك","error");
             }, 30000);
             // (3) التفريغ الفوري: بنهاية السطر ده أي ضغطة تانية هتلاقي سلة فاضية → مستحيل يتكرر الطلب
-            let orderData = {date:new Date().toLocaleDateString('en-GB'),items:[...cart],total:t,notes:notes,status:'pending',phone:p};
-            myOrders.unshift(orderData); if(myOrders.length>5)myOrders.pop();
-            localStorage.setItem('treePharma_orders',JSON.stringify(myOrders)); renderOrders();
-            lastOrderReceipt = { cart: [...cart], customer: {name:n, address:a, phone:p, payment:m, notes:notes}, total: t };
+            lastOrderReceipt = { cart: [...orderData.items], customer: {name:n, address:a, phone:p, payment:m, notes:notes}, total: t };
             cart=[]; updateCartDisplay(); updateCartBadge();
             fetch("https://script.google.com/macros/s/AKfycbxsZ88Sk_3rWPhUSf4BaSVPoqey4K296wxqLLe-yPqHdDWEU3Qz7w8aBQKsgmt5VCik/exec",{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({name:n,phone:p,address:a,items:it,total:t,notes:notes})}).then(()=>{
                 settled = true; clearTimeout(hangGuard);
@@ -2313,58 +2327,62 @@
             return (crc ^ 0xFFFFFFFF) >>> 0;
         }
         // بناء ملف ZIP بالكامل في المتصفح من غير مكتبات خارجية
-        // (تخزين بدون ضغط — الصور أصلها مضغوطة فمش هنكسب حاجة بالضغط وهنوفر ذاكرة)
+        // (تخزين بدون ضغط — الصور أصلها مضغوطة فمش هنكسب حاجة بالضغط)
+        // بينتج أجزاء صغيرة بدل ما يحجز الملف كله في مساحة واحدة ضخمة — عشان لو الصور كتير (مئات الميجا) المتصفح ما يقعش
         function buildZipFile(files) {
             const enc = new TextEncoder();
-            const names = files.map(f => enc.encode(f.name));
-            const crcs = files.map(f => zipCrc32(f.data));
-            let total = 22;
-            for (let i = 0; i < files.length; i++) total += 30 + names[i].length + files[i].data.length + 46 + names[i].length;
-            const zip = new Uint8Array(total);
-            let pos = 0;
-            const wU16 = v => { zip[pos++] = v & 255; zip[pos++] = (v >>> 8) & 255; };
-            const wU32 = v => { zip[pos++] = v & 255; zip[pos++] = (v >>> 8) & 255; zip[pos++] = (v >>> 16) & 255; zip[pos++] = (v >>> 24) & 255; };
-            const wBytes = b => { zip.set(b, pos); pos += b.length; };
-            const offsets = [];
+            const u16 = v => new Uint8Array([v & 255, (v >>> 8) & 255]);
+            const u32 = v => new Uint8Array([v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]);
             const DOS_DATE = 23585; // 2026-01-01 بصيغة DOS — تاريخ صالح عشان برامج الفك تشتغل بلا مشاكل
+            const parts = [], central = [];
+            let offset = 0;
             for (let i = 0; i < files.length; i++) {
-                offsets.push(pos);
-                wU32(0x04034b50); // توقيع رأس الملف المحلي
-                wU16(20); wU16(0x0800); wU16(0); // الإصدار + علم UTF-8 (للأسماء العربي) + بدون ضغط
-                wU16(0); wU16(DOS_DATE); // الوقت + التاريخ
-                wU32(crcs[i]); wU32(files[i].data.length); wU32(files[i].data.length);
-                wU16(names[i].length); wU16(0);
-                wBytes(names[i]); wBytes(files[i].data);
+                const name = enc.encode(files[i].name);
+                const crc = zipCrc32(files[i].data);
+                // رأس الملف المحلي: 30 بايت ثابت + الاسم
+                const lh = new Uint8Array(30 + name.length);
+                lh.set([0x50, 0x4b, 0x03, 0x04], 0); // التوقيع
+                lh.set(u16(20), 4); lh.set(u16(0x0800), 6); lh.set(u16(0), 8); // الإصدار + علم UTF-8 (للأسماء العربي) + بدون ضغط
+                lh.set(u16(0), 10); lh.set(u16(DOS_DATE), 12); // الوقت + التاريخ
+                lh.set(u32(crc), 14); lh.set(u32(files[i].data.length), 18); lh.set(u32(files[i].data.length), 22);
+                lh.set(u16(name.length), 26); lh.set(u16(0), 28);
+                lh.set(name, 30);
+                parts.push(lh, files[i].data);
+                // مدخل الدليل المركزي: 46 بايت ثابت + الاسم
+                const cd = new Uint8Array(46 + name.length);
+                cd.set([0x50, 0x4b, 0x01, 0x02], 0); // التوقيع
+                cd.set(u16(20), 4); cd.set(u16(20), 6); cd.set(u16(0x0800), 8); cd.set(u16(0), 10);
+                cd.set(u16(0), 12); cd.set(u16(DOS_DATE), 14);
+                cd.set(u32(crc), 16); cd.set(u32(files[i].data.length), 20); cd.set(u32(files[i].data.length), 24);
+                cd.set(u16(name.length), 28);
+                cd.set(u32(offset), 42);
+                cd.set(name, 46);
+                central.push(cd);
+                offset += 30 + name.length + files[i].data.length;
             }
-            const cdStart = pos;
-            for (let i = 0; i < files.length; i++) {
-                wU32(0x02014b50); // توقيع الدليل المركزي
-                wU16(20); wU16(20); wU16(0x0800); wU16(0);
-                wU16(0); wU16(DOS_DATE);
-                wU32(crcs[i]); wU32(files[i].data.length); wU32(files[i].data.length);
-                wU16(names[i].length); wU16(0); wU16(0); wU16(0); wU16(0); wU32(0);
-                wU32(offsets[i]);
-                wBytes(names[i]);
-            }
-            const cdSize = pos - cdStart;
-            wU32(0x06054b50); // نهاية الأرشيف
-            wU16(0); wU16(0); wU16(files.length); wU16(files.length);
-            wU32(cdSize); wU32(cdStart); wU16(0);
-            return zip;
+            const cdStart = offset;
+            for (const cd of central) { parts.push(cd); offset += cd.length; }
+            // نهاية الأرشيف: 22 بايت
+            const eocd = new Uint8Array(22);
+            eocd.set([0x50, 0x4b, 0x05, 0x06], 0);
+            eocd.set(u16(files.length), 8); eocd.set(u16(files.length), 10);
+            eocd.set(u32(offset - cdStart), 12); eocd.set(u32(cdStart), 16);
+            parts.push(eocd);
+            return parts;
         }
         async function downloadAllProductImages() {
             const btn = document.getElementById('downloadImagesBtn');
             const original = btn.innerHTML;
             btn.disabled = true; btn.style.opacity = '0.6'; btn.style.cursor = 'not-allowed';
             try {
-                // بنجيب الأصناف اللي عندها صور فعلية على دفعات (pagination)
-                // عشان Supabase بترجع 1000 صف كحد أقصى لو طلبنا كل حاجة مرة واحدة — وده كان سبب إن التحميل جاب 103 بس!
+                // ===== 1) الأصناف اللي عندها صور فعلية — كلها من الداتابيز، الظاهرة والمخفية =====
+                // بنجيبهم على دفعات (pagination) عشان Supabase بترجع 1000 صف كحد أقصى
                 // والفلتر ilike بيستبعد الأصناف اللي روابطها فاضية وبيجيب بس روابط الصور الحقيقية
                 const PAGE = 1000;
                 let rows = [], from = 0;
                 while (true) {
                     const { data, error } = await sb.from('products')
-                        .select('name,image_url')
+                        .select('name,image_url,is_active')
                         .ilike('image_url', 'http*')
                         .order('id') // ترتيب بعمود فريد — ضروري عشان تقسيم الصفحات ما يسقطش ولا يكرر صفوف
                         .range(from, from + PAGE - 1);
@@ -2377,6 +2395,10 @@
                 // فحص أمان زيادة: نتأكد إن كل رابط يبدأ بـ http فعلاً
                 rows = rows.filter(p => p && p.image_url && /^https?:\/\//i.test(p.image_url));
                 if (!rows.length) { showToast('مفيش أصناف فيها صور', 'error'); return; }
+                // عدد الأصناف المخفية (المش ظاهرة للزوار) اللي صورهم جاية معانا
+                const hiddenRows = rows.filter(p => p.is_active === false).length;
+
+                // ===== 2) تحميل صور الأصناف بالتوازي =====
                 const files = [], failed = [], used = {};
                 let done = 0;
                 const BATCH = 6; // بنحمل بالتوازي 6 صور في نفس اللحظة عشان يخلص بسرعة
@@ -2401,17 +2423,231 @@
                 }
                 if (!files.length) { showToast('فشل تحميل الصور — اتأكد من النت وحاول تاني', 'error'); return; }
                 files.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+
+                // ===== 3) بننزل ملف صور الأصناف الأول =====
                 btn.innerHTML = '📦 بجهز الملف المضغوط...';
-                const zip = buildZipFile(files);
-                const blob = new Blob([zip], { type: 'application/zip' });
-                const a = document.createElement('a');
-                a.href = URL.createObjectURL(blob);
-                a.download = 'صور-الأصناف-' + toLocalDateISO(new Date()) + '.zip';
-                document.body.appendChild(a); a.click(); a.remove();
-                setTimeout(() => URL.revokeObjectURL(a.href), 8000);
-                showToast('تم تحميل ' + files.length + ' صورة' + (failed.length ? ' — و' + failed.length + ' فشلوا' : '') + ' ✔');
+                const productCount = files.length;
+                downloadBlobAsZip(buildZipFile(files), 'صور-الأصناف-' + toLocalDateISO(new Date()) + '.zip');
+                files.length = 0; // تحرير الذاكرة
+
+                // ===== 4) الصور القديمة اللي في المخزن من غير أي صنف (أصناف اتمسحت نهائياً) =====
+                // دي مش بتظهر لا في الموقع ولا في أي قايمة — بس صورها لسه موجودة في مخزن الصور
+                // بنسأل عليها في المخزن نفسه عشان النسخة الاحتياطية تكون كاملة فعلاً
+                let orphanCount = 0;
+                try {
+                    const referenced = new Set();
+                    for (const p of rows) {
+                        const m = String(p.image_url).match(/\/storage\/v1\/object\/public\/products\/([^?#]+)/i);
+                        if (m) referenced.add(decodeURIComponent(m[1]));
+                    }
+                    // صور البانرات بتترفع في نفس المخزن — مستخدمة فمننزلهاش مع "القديمة"
+                    const { data: slides } = await sb.from('hero_slides').select('image_url');
+                    for (const s of (slides || [])) {
+                        const m = String(s.image_url || '').match(/\/storage\/v1\/object\/public\/products\/([^?#]+)/i);
+                        if (m) referenced.add(decodeURIComponent(m[1]));
+                    }
+                    const orphans = [];
+                    let offset = 0;
+                    while (true) {
+                        const res = await fetch(SUPABASE_URL + '/storage/v1/object/list/products', {
+                            method: 'POST',
+                            headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ prefix: '', limit: 100, offset, sortBy: { column: 'name', order: 'asc' } })
+                        });
+                        if (!res.ok) break; // لو السيرفر رفض اللستة نكمل من غير الصور القديمة
+                        const objects = await res.json();
+                        if (!Array.isArray(objects) || !objects.length) break;
+                        for (const o of objects) {
+                            if (!o || !o.name || o.id === null) continue; // مجلدات
+                            if (referenced.has(o.name)) continue; // صورة صنف موجود — اتنزلت فوق خلاص
+                            if (!/\.(jpe?g|png|webp|gif)$/i.test(o.name)) continue; // مش صورة
+                            orphans.push({ name: o.name, size: (o.metadata && o.metadata.size) || 0 });
+                        }
+                        if (objects.length < 100) break;
+                        offset += 100;
+                    }
+                    if (orphans.length) {
+                        const totalMb = Math.round(orphans.reduce((s, o) => s + o.size, 0) / 1048576);
+                        // الصور دي ممكن تكون مئات الميجا — بنقسمها على أجزاء حوالي 150 ميجا
+                        // كل جزء بينتزل وبيتفرغ من الذاكرة لوحده عشان المتصفح ما يقعش
+                        const PART_MB = 150;
+                        const chunks = [];
+                        let cur = [], curMb = 0;
+                        for (const o of orphans) {
+                            cur.push(o); curMb += o.size / 1048576;
+                            if (curMb >= PART_MB || cur.length >= 400) { chunks.push(cur); cur = []; curMb = 0; }
+                        }
+                        if (cur.length) chunks.push(cur);
+                        if (confirm('لقنا ' + orphans.length + ' صورة قديمة في المخزن من أصناف اتمسحت نهائياً أو رفعات قديمة (تقريباً ' + totalMb + ' ميجا).\n\nلأن الأصناف دي اتمسحت، أسماؤها ضاعت — فالصور هتنزل بأرقامها جوه مجلد "صور-قديمة" في ' + chunks.length + ' ملف مضغوط ورا بعض.\n\nتنزلها؟\n\n(موافق = تنزيل كل حاجة / إلغاء = صور الأصناف الحالية بس — ودي اتنزلت خلاص)')) {
+                            const FOLDER = 'صور-قديمة';
+                            for (let ci = 0; ci < chunks.length; ci++) {
+                                const partFiles = [];
+                                for (let i = 0; i < chunks[ci].length; i += BATCH) {
+                                    await Promise.all(chunks[ci].slice(i, i + BATCH).map(async o => {
+                                        try {
+                                            const res = await fetch(SUPABASE_URL + '/storage/v1/object/public/products/' + encodeURIComponent(o.name));
+                                            if (!res.ok) throw new Error('HTTP ' + res.status);
+                                            const buf = new Uint8Array(await res.arrayBuffer());
+                                            if (!buf.length) throw new Error('صورة فاضية');
+                                            partFiles.push({ name: FOLDER + '/' + o.name, data: buf });
+                                            orphanCount++;
+                                        } catch (e) { failed.push(o.name); }
+                                    }));
+                                    btn.innerHTML = '⏳ الصور القديمة (جزء ' + (ci + 1) + ' من ' + chunks.length + ')... ' + Math.min(i + BATCH, chunks[ci].length) + ' من ' + chunks[ci].length;
+                                }
+                                btn.innerHTML = '📦 بجهز الملف ' + (ci + 1) + ' من ' + chunks.length + '...';
+                                downloadBlobAsZip(buildZipFile(partFiles), 'صور-قديمة-' + (ci + 1) + '-من-' + chunks.length + '-' + toLocalDateISO(new Date()) + '.zip');
+                                partFiles.length = 0; // تحرير الذاكرة قبل الجزء الجاي
+                            }
+                        }
+                    }
+                } catch (e) { console.error(e); } // أي مشكلة في الصور القديمة ما توقفش صور الأصناف
+
+                // ===== 5) الخلاصة =====
+                let msg = 'تم تحميل ' + productCount + ' صورة صنف';
+                if (orphanCount) msg += ' + ' + orphanCount + ' صورة قديمة';
+                if (hiddenRows) msg += ' — منهم ' + hiddenRows + ' من أصناف مخفية مش ظاهرة في الموقع';
+                if (failed.length) msg += ' — و' + failed.length + ' فشلوا';
+                showToast(msg + ' ✔');
             } catch (e) {
                 console.error(e); showToast('حصل خطأ في التحميل', 'error');
+            } finally {
+                btn.disabled = false; btn.style.opacity = ''; btn.style.cursor = '';
+                btn.innerHTML = original;
+            }
+        }
+        // تنزيل ملف ZIP متبني من أجزاء — دالة مساعدة لميزة تحميل الصور
+        function downloadBlobAsZip(parts, fileName) {
+            const blob = new Blob(parts, { type: 'application/zip' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = fileName;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+        }
+        // تصدير كل الأصناف في ملف إكسيل — نسخة احتياطية كاملة من الداتابيز
+        // الأعمدة الأولى بنفس ترتيب ملف الاستيراد (الاسم / السعر / الخصم) عشان الملف يرجع يتستورد زي ما هو
+        async function exportProductsExcel() {
+            const btn = document.getElementById('exportProductsBtn');
+            const original = btn.innerHTML;
+            btn.disabled = true; btn.style.opacity = '0.6'; btn.style.cursor = 'not-allowed';
+            try {
+                btn.innerHTML = '⏳ بجهز الملف...';
+                let rows = [], from = 0;
+                while (true) {
+                    const { data, error } = await sb.from('products')
+                        .select('name,price,discount,category,is_active,is_offer,offer_price,is_bestseller,bestseller_price,image_url')
+                        .order('id').range(from, from + 999);
+                    if (error) throw error;
+                    if (!data || !data.length) break;
+                    rows = rows.concat(data);
+                    if (data.length < 1000) break;
+                    from += 1000;
+                }
+                if (!rows.length) { showToast('مفيش أصناف', 'error'); return; }
+                const ws = XLSX.utils.json_to_sheet(rows.map(p => ({
+                    'الاسم': p.name || '',
+                    'السعر': p.price || 0,
+                    'الخصم': p.discount || 0,
+                    'القسم': p.category === 'meds' ? 'أدوية' : 'طبية / عام',
+                    'ظاهر في الموقع': p.is_active === false ? 'لا' : 'نعم',
+                    'عرض؟': p.is_offer ? 'نعم' : '',
+                    'سعر العرض': p.is_offer ? (p.offer_price || 0) : '',
+                    'الأكثر مبيعاً؟': p.is_bestseller ? 'نعم' : '',
+                    'سعر الأكثر مبيعاً': p.is_bestseller ? (p.bestseller_price || 0) : '',
+                    'رابط الصورة': p.image_url || ''
+                })));
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'الأصناف');
+                XLSX.writeFile(wb, 'أصناف-شجرة-الدواء-' + toLocalDateISO(new Date()) + '.xlsx');
+                showToast('تم تصدير ' + rows.length + ' صنف في إكسيل ✔');
+            } catch (e) {
+                console.error(e); showToast('حصل خطأ في التصدير', 'error');
+            } finally {
+                btn.disabled = false; btn.style.opacity = ''; btn.style.cursor = '';
+                btn.innerHTML = original;
+            }
+        }
+        // مسح الصور الميتة من المخزن — الملفات المش مستخدمة في أي صنف ولا بانر (بقايا أصناف اتمسحت)
+        // بيمسح بس اللي مش مستخدم فعلاً، وبيتحقق إن المسح حصل بجد (لو الصلاحية ناقصة الـ API بيرجع "نجاح" وهمي)
+        async function cleanupDeadImages() {
+            const btn = document.getElementById('cleanupImagesBtn');
+            const original = btn.innerHTML;
+            btn.disabled = true; btn.style.opacity = '0.6'; btn.style.cursor = 'not-allowed';
+            try {
+                // 1) الروابط المستخدمة دلوقتي — أصناف (ظاهرة ومخفية) + بانرات الصفحة الرئيسية (بيترفعوا في نفس المخزن)
+                btn.innerHTML = '🔍 بجيب الروابط المستخدمة...';
+                const referenced = new Set();
+                let from = 0;
+                while (true) {
+                    const { data, error } = await sb.from('products').select('image_url')
+                        .ilike('image_url', 'http*').order('id').range(from, from + 999);
+                    if (error) throw error;
+                    if (!data || !data.length) break;
+                    for (const p of data) {
+                        const m = String(p.image_url).match(/\/storage\/v1\/object\/public\/products\/([^?#]+)/i);
+                        if (m) referenced.add(decodeURIComponent(m[1]));
+                    }
+                    if (data.length < 1000) break;
+                    from += 1000;
+                }
+                const { data: slides } = await sb.from('hero_slides').select('image_url');
+                for (const s of (slides || [])) {
+                    const m = String(s.image_url || '').match(/\/storage\/v1\/object\/public\/products\/([^?#]+)/i);
+                    if (m) referenced.add(decodeURIComponent(m[1]));
+                }
+                // 2) كل اللي في المخزن — اللي مش في الروابط = ملف ميت
+                btn.innerHTML = '🔍 بفحص المخزن...';
+                const dead = [];
+                let offset = 0;
+                while (true) {
+                    const res = await fetch(SUPABASE_URL + '/storage/v1/object/list/products', {
+                        method: 'POST',
+                        headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ prefix: '', limit: 100, offset, sortBy: { column: 'name', order: 'asc' } })
+                    });
+                    if (!res.ok) throw new Error('فشل قراءة المخزن (HTTP ' + res.status + ')');
+                    const objects = await res.json();
+                    if (!Array.isArray(objects) || !objects.length) break;
+                    for (const o of objects) {
+                        if (!o || !o.name || o.id === null) continue; // مجلدات
+                        if (referenced.has(o.name)) continue; // مستخدم — ممنوع اللمس
+                        dead.push(o);
+                    }
+                    if (objects.length < 100) break;
+                    offset += 100;
+                }
+                if (!dead.length) { showToast('المخزن نضيف خلاص — مفيش ملفات ميتة ✔'); return; }
+                const totalMb = Math.round(dead.reduce((s, o) => s + ((o.metadata && o.metadata.size) || 0), 0) / 1048576);
+                // 3) تأكيد مزدوج — المسح نهائي
+                if (!confirm('لقيت ' + dead.length + ' ملف ميت في المخزن (تقريباً ' + totalMb + ' ميجا) — صور أصناف اتمسحت أو رفعات قديمة، مش مستخدمة في أي صنف ولا بانر.\n\nمتأكد إنك نزّلت نسخة احتياطية منهم؟ المسح نهائي وما بيرجعش.\n\n(موافق = امسح / إلغاء = سيبهم زي ما هما)')) return;
+                if (!confirm('تأكيد أخير: هيمسح ' + dead.length + ' ملف نهائياً من مخزن الصور.\n\nامسح؟')) return;
+                // 4) مسح على دفعات + تحقق فوري إن المسح بيمسح فعلاً
+                const names = dead.map(o => o.name);
+                let deletedCount = 0;
+                let failedCount = 0;
+                for (let i = 0; i < names.length; i += 100) {
+                    const batch = names.slice(i, i + 100);
+                    const { error } = await sb.storage.from('products').remove(batch);
+                    if (error) { failedCount += batch.length; continue; }
+                    if (i === 0) {
+                        // لو صلاحية المسح ناقصة، الـ API بيرجع "نجاح" من غير ما يمسح حاجة —
+                        // فبنعمل اختبار حقيقي: الملف الأول لسه موجود؟
+                        const probe = await fetch(SUPABASE_URL + '/storage/v1/object/public/products/' + encodeURIComponent(names[0]));
+                        if (probe.ok) {
+                            document.getElementById('cleanupHelp').open = true;
+                            showToast('المسح محتاج صلاحية في Supabase — فتحنا لك الخطوة تحت الزرار: اعملها وارجع دوّس المسح تاني', 'error');
+                            return;
+                        }
+                    }
+                    deletedCount += batch.length;
+                    btn.innerHTML = '🧹 جاري المسح... ' + deletedCount + ' من ' + names.length;
+                }
+                let msg = 'تم مسح ' + deletedCount + ' ملف ميت ✔ — اتوفر ' + totalMb + ' ميجا من المخزن';
+                if (failedCount) msg += ' — و' + failedCount + ' فشلوا (دوس تاني يكملهم)';
+                showToast(msg);
+            } catch (e) {
+                console.error(e); showToast('حصل خطأ في التنظيف', 'error');
             } finally {
                 btn.disabled = false; btn.style.opacity = ''; btn.style.cursor = '';
                 btn.innerHTML = original;
