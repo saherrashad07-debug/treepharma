@@ -858,6 +858,12 @@ body.dark-mode .bottom-nav.is-scrolling { background: rgba(16, 28, 23, 0.97); }
     contain-intrinsic-size: auto 286px;
 }
 
+/* ===== v4 ===== */
+html.tp-scrolling .top-bar .banner-text,
+html.tp-scrolling .hero-slide img,
+html.tp-scrolling .item-image-container::before { animation-play-state: paused; }
+.vw-gap { pointer-events: none; }
+
     </style>
 </head>
 <body>
@@ -1301,7 +1307,8 @@ body.dark-mode .bottom-nav.is-scrolling { background: rgba(16, 28, 23, 0.97); }
             document.getElementById('themeToggleBtn').innerText = '☀️';
         }
 
-        const sortProductsByName = (arr) => arr.sort((a, b) => (a.name||"").localeCompare(b.name||"", 'ar'));
+        const __arColl = (() => { try { return new Intl.Collator('ar'); } catch (e) { return null; } })();
+        const sortProductsByName = (arr) => __arColl ? arr.sort((a, b) => __arColl.compare(a.name || "", b.name || "")) : arr.sort((a, b) => (a.name || "").localeCompare(b.name || "", 'ar'));
         
         function showToast(message, type = 'success') {
             const c = document.getElementById('toastContainer');
@@ -1353,10 +1360,13 @@ body.dark-mode .bottom-nav.is-scrolling { background: rgba(16, 28, 23, 0.97); }
                 offerProducts = sortProductsByName(rawData.filter(p => p.is_offer === true && p.category !== 'meds'));
                 medsProducts = sortProductsByName(rawData.filter(p => p.category === 'meds'));
                 bestsellerProducts = sortProductsByName(rawData.filter(p => p.is_bestseller === true && p.category !== 'meds'));
-                localStorage.setItem('treePharma_data', JSON.stringify(allProducts));
-                localStorage.setItem('treePharma_meds', JSON.stringify(medsProducts));
-                localStorage.setItem('treePharma_offers', JSON.stringify(offerProducts));
-                localStorage.setItem('treePharma_bestsellers', JSON.stringify(bestsellerProducts));
+                const _persistCache = () => { try {
+                    localStorage.setItem('treePharma_data', JSON.stringify(allProducts));
+                    localStorage.setItem('treePharma_meds', JSON.stringify(medsProducts));
+                    localStorage.setItem('treePharma_offers', JSON.stringify(offerProducts));
+                    localStorage.setItem('treePharma_bestsellers', JSON.stringify(bestsellerProducts));
+                } catch (e) {} };
+                if (window.requestIdleCallback) requestIdleCallback(_persistCache, { timeout: 5000 }); else setTimeout(_persistCache, 1500);
                 if (document.getElementById("btnAll").classList.contains("active")) { currentProducts = allProducts; resetPagination(); filterProducts(); }
                 else if (document.getElementById("btnMeds").classList.contains("active")) { currentProducts = medsProducts; resetPagination(); filterProducts(); }
                 else if (document.getElementById("btnOffers").classList.contains("active")) { currentProducts = offerProducts; resetPagination(); filterProducts(); }
@@ -3163,7 +3173,9 @@ body.dark-mode .bottom-nav.is-scrolling { background: rgba(16, 28, 23, 0.97); }
             if (active && titleEl && BTN_TITLES[active.id]) titleEl.textContent = BTN_TITLES[active.id];
         }
         function refreshSection() {
-            var n = document.querySelectorAll('#productList .list-item').length;
+            var n = (typeof currentDisplayList !== 'undefined' && currentDisplayList && currentDisplayList.length)
+                ? currentDisplayList.length
+                : document.querySelectorAll('#productList .list-item').length;
             if (countEl) countEl.textContent = n ? n + ' صنف' : '';
         }
         var vb = document.querySelector('.view-buttons');
@@ -3205,12 +3217,22 @@ body.dark-mode .bottom-nav.is-scrolling { background: rgba(16, 28, 23, 0.97); }
     var P = {};
     function readList(k) { try { return JSON.parse(localStorage.getItem(k) || '[]') || []; } catch (e) { return []; } }
     function indexProducts() {
-        var lists = {
-            all: readList('treePharma_data'),
-            meds: readList('treePharma_meds'),
-            offers: readList('treePharma_offers'),
-            best: readList('treePharma_bestsellers')
-        };
+        var lists = null;
+        // the page has already parsed these into memory; re-parsing megabytes of
+        // JSON out of localStorage here is what made the first product tap stutter
+        try {
+            if (typeof allProducts !== 'undefined' && allProducts && allProducts.length) {
+                lists = { all: allProducts, meds: medsProducts, offers: offerProducts, best: bestsellerProducts };
+            }
+        } catch (e) {}
+        if (!lists) {
+            lists = {
+                all: readList('treePharma_data'),
+                meds: readList('treePharma_meds'),
+                offers: readList('treePharma_offers'),
+                best: readList('treePharma_bestsellers')
+            };
+        }
         var add = function (p) { if (p && p.id != null && !P[p.id]) P[p.id] = p; };
         lists.all.forEach(add); lists.meds.forEach(add); lists.offers.forEach(add); lists.best.forEach(add);
         return lists;
@@ -3469,12 +3491,220 @@ body.dark-mode .bottom-nav.is-scrolling { background: rgba(16, 28, 23, 0.97); }
             new MutationObserver(enhanceOrders).observe(ol, { childList: true, subtree: true });
             enhanceOrders();
         }
+        if (window.requestIdleCallback) requestIdleCallback(function () { try { indexProducts(); } catch (e) {} }, { timeout: 4000 });
+        else setTimeout(function () { try { indexProducts(); } catch (e) {} }, 2500);
         setTimeout(placeHero, 1200);
         setTimeout(placeHero, 3500);
         setTimeout(refreshSheetHead, 2500);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
     else boot();
+})();
+
+</script>
+<script>
+/* ============================================================
+   v4 — windowed product grid.
+   The grid used to build every card of a page (60) and then every
+   further page (up to 250) into the DOM, with a photo each. Here only
+   the rows near the viewport are in the DOM; the rows above and below
+   are held by spacers of the height they measured when they were real,
+   so the scroll length and the scroll position do not move.
+   ============================================================ */
+(function () {
+    'use strict';
+    if (!window.buildProductCard) return;
+
+    var WIN_ROWS = 8;    // rows kept in the DOM (about two phone screens)
+    var STEP_ROWS = 3;   // re-render once the finger has moved this many rows
+    var EST = 300;       // first-guess row height before anything is measured
+
+    var S = { l: null, items: null, build: null, footer: '', moreFn: null,
+        cols: 2, gap: 12, ws: 0, we: 0, heights: {}, est: EST, total: 0,
+        bound: false, raf: 0, first: true, dirty: false };
+
+    function num(v, d) { v = parseFloat(v); return isFinite(v) ? v : d; }
+    function colsOf(l) {
+        var t = '';
+        try { t = getComputedStyle(l).gridTemplateColumns || ''; } catch (e) {}
+        t = t.trim();
+        if (!t || t === 'none') return 2;
+        return Math.max(1, t.split(/\s+/).length);
+    }
+    function gapOf(l) { try { return num(getComputedStyle(l).rowGap, 12) || 12; } catch (e) { return 12; } }
+
+    function rowH(r) { var h = S.heights[r]; return h != null ? h : S.est; }
+    function sumRows(a, b) { var h = 0; for (var i = a; i < b; i++) h += rowH(i); return h; }
+    function rowCount(n) { return Math.ceil(n / S.cols); }
+
+    function measure(cards) {
+        if (!cards || !cards.length) return;
+        var cols = S.cols, gap = S.gap, map = {}, any = false;
+        for (var i = 0; i < cards.length; i++) {
+            var h = cards[i].getBoundingClientRect().height;
+            if (h < 1) return;                    // the view is hidden: nothing to measure
+            any = true;
+            var row = Math.floor((S.ws + i) / cols);
+            if (!map[row] || h > map[row]) map[row] = h;
+        }
+        if (!any) return;
+        for (var k in map) S.heights[k] = map[k] + gap;
+        var ks = Object.keys(S.heights), s = 0;
+        for (var j = 0; j < ks.length; j++) s += S.heights[ks[j]];
+        if (ks.length) S.est = s / ks.length;
+    }
+
+    function moreButton() {
+        var l = S.l;
+        if (!l) return;
+        var old = document.getElementById('loadMoreBtn');
+        if (old && old.parentNode) old.parentNode.removeChild(old);
+        if (!S.moreFn) return;
+        var total = (typeof currentDisplayList !== 'undefined' && currentDisplayList) ? currentDisplayList.length : 0;
+        var loaded = (typeof loadedCount !== 'undefined') ? loadedCount : 0;
+        if (!total || loaded >= total) return;
+        if (S.we < (S.items || []).length) return;   // there are already-rendered cards below
+        var b = document.createElement('button');
+        b.id = 'loadMoreBtn';
+        b.className = 'admin-btn';
+        b.style.cssText = 'grid-column:1/-1; margin:20px auto; display:block; background:var(--primary); color:#fff; padding:14px 40px; border-radius:50px; font-size:15px; font-weight:bold; border:none; cursor:pointer;';
+        b.innerHTML = '⬇️ عرض المزيد (' + (total - loaded) + ' صنف متبقي)';
+        b.onclick = function () { b.remove(); S.moreFn(); };
+        l.appendChild(b);
+    }
+
+    function render() {
+        var l = S.l, items = S.items;
+        if (!l || !items) return;
+        var ws = S.ws, we = Math.min(S.we, items.length), cols = S.cols, gap = S.gap;
+        var topH = ws > 0 ? Math.max(0, sumRows(0, Math.floor(ws / cols)) - gap) : 0;
+        var botH = we < items.length ? Math.max(0, sumRows(Math.ceil(we / cols), rowCount(items.length)) - gap) : 0;
+        var html = '';
+        if (topH > 1) html += '<div class="vw-gap" style="grid-column:1/-1;height:' + Math.round(topH) + 'px"></div>';
+        for (var i = ws; i < we; i++) html += S.build(items[i], i);
+        if (botH > 1) html += '<div class="vw-gap" style="grid-column:1/-1;height:' + Math.round(botH) + 'px"></div>';
+        if (S.footer && we >= items.length) html += S.footer;
+        l.innerHTML = html;
+
+        var imgs = l.querySelectorAll('.item-image');
+        for (var a = 0; a < imgs.length; a++) {
+            if (imgs[a].complete && imgs[a].naturalWidth > 0) {
+                imgs[a].classList.add('loaded');
+                if (imgs[a].parentNode) imgs[a].parentNode.classList.add('loaded');
+            }
+        }
+        var cards = l.querySelectorAll('.list-item');
+        if (S.first && window.animateCards) {
+            window.animateCards(l, 0);
+        } else {
+            for (var b = 0; b < cards.length; b++) { cards[b].classList.remove('card-hidden'); cards[b].classList.add('card-visible'); }
+        }
+        S.first = false;
+        measure(cards);
+        moreButton();
+    }
+
+    function update() {
+        var l = S.l;
+        if (!l || !S.items || !S.items.length) return;
+        if (l.offsetParent === null) return;                            // the view is hidden
+        if (!l.querySelector('.list-item')) { S.total = 0; return; }     // replaced by a message
+        var cols = S.cols, vh = window.innerHeight;
+        var docTop = l.getBoundingClientRect().top + window.pageYOffset;
+        var rel = window.pageYOffset - docTop;
+        if (rel < -vh) return;                                          // the grid is still below the fold
+        var r0 = Math.max(0, Math.floor(rel / S.est) - 1);
+        var r1 = Math.ceil((rel + vh) / S.est) + 1;
+        var ws = r0 * cols, we = Math.min(S.total, r1 * cols);
+        if (we - ws > WIN_ROWS * cols) we = ws + WIN_ROWS * cols;
+        if (!S.dirty && Math.abs(ws - S.ws) < STEP_ROWS * cols && Math.abs(we - S.we) < STEP_ROWS * cols) return;
+        S.dirty = false;
+        S.ws = ws; S.we = we;
+        render();
+    }
+
+    function schedule() {
+        if (S.raf) return;
+        S.raf = requestAnimationFrame(function () { S.raf = 0; update(); });
+    }
+
+    function bind() {
+        if (S.bound) return;
+        S.bound = true;
+        window.addEventListener('scroll', schedule, { passive: true });
+        window.addEventListener('resize', function () {
+            if (!S.l) return;
+            S.dirty = true;
+            S.cols = colsOf(S.l); S.gap = gapOf(S.l); S.heights = {};
+            schedule();
+        }, { passive: true });
+        window.addEventListener('orientationchange', function () {
+            setTimeout(function () {
+                if (!S.l) return;
+                S.dirty = true; S.cols = colsOf(S.l); S.heights = {};
+                schedule();
+            }, 260);
+        });
+    }
+
+    function setup(l, items, build, footer, moreFn) {
+        var same = S.l === l && S.items && items.length >= S.items.length &&
+            S.items.length > 0 && items[0] === S.items[0];
+        S.l = l; S.items = items; S.build = build; S.footer = footer || ''; S.moreFn = moreFn;
+        var c = colsOf(l), g = gapOf(l);
+        S.total = items.length;
+        if (!same || c !== S.cols || g !== S.gap) {
+            S.cols = c; S.gap = g; S.heights = {};
+            S.ws = 0; S.we = Math.min(S.total, WIN_ROWS * S.cols); S.first = true;
+        }
+        bind();
+        render();
+        schedule();
+    }
+
+    /* --- the two page renderers, replaced by the windowed version --- */
+    window.renderProductPage = function (l, isOffer, isMeds, isBestseller) {
+        var slice = currentDisplayList.slice(0, loadedCount + ITEMS_PER_PAGE);
+        loadedCount = slice.length;
+        setup(l, slice, function (p) { return window.buildProductCard(p, isOffer, isMeds, isBestseller); }, '', function () {
+            window.renderProductPage(l, isOffer, isMeds, isBestseller);
+        });
+    };
+
+    window.renderSearchPage = function (l) {
+        var slice = currentDisplayList.slice(0, loadedCount + ITEMS_PER_PAGE);
+        loadedCount = slice.length;
+        setup(l, slice, function (p) {
+            var isMedsP = p.category === 'meds';
+            var isOfferP = !isMedsP && p.is_offer === true && p.offer_price != null && p.offer_price > 0 && p.offer_price < p.price;
+            var isBestP = !isMedsP && !isOfferP && p.is_bestseller === true && p.bestseller_price != null && p.bestseller_price > 0;
+            return window.buildProductCard(p, isOfferP, isMedsP, isBestP);
+        }, '<div style="grid-column:1/-1;text-align:center;padding:6px 10px;font-size:13px;color:var(--primary);opacity:0.75;">🔎 نتايج البحث من كل الأقسام (' + currentDisplayList.length + ' صنف)</div>', function () {
+            window.renderSearchPage(l);
+        });
+    };
+
+    /* --- stop decorative animation while the finger is moving --- */
+    (function () {
+        var root = document.documentElement, t = null;
+        window.addEventListener('scroll', function () {
+            if (!root.classList.contains('tp-scrolling')) root.classList.add('tp-scrolling');
+            clearTimeout(t);
+            t = setTimeout(function () { root.classList.remove('tp-scrolling'); }, 150);
+        }, { passive: true });
+    })();
+
+    /* --- the hero carousel advances every 2s: keep it running only while it is on screen --- */
+    (function () {
+        var hero = document.getElementById('heroCarousel') || document.getElementById('magHero');
+        if (!hero || !('IntersectionObserver' in window)) return;
+        new IntersectionObserver(function (entries) {
+            entries.forEach(function (en) {
+                if (en.isIntersecting) { if (window.startHeroTimer) window.startHeroTimer(); }
+                else if (window.stopHeroTimer) window.stopHeroTimer();
+            });
+        }, { threshold: 0.05 }).observe(hero);
+    })();
 })();
 
 </script>
