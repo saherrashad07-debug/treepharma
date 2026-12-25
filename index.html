@@ -325,6 +325,11 @@
         .item-footer { display: flex; gap: 8px; margin-top: auto; padding-top: 11px; }
         .qty-input { width: 50px; flex-shrink: 0; padding: 10px 2px; text-align: center; border: 1px solid var(--line); border-radius: 12px; font-size: 14px; font-family: inherit; font-weight: 800; background: var(--surface-2); color: var(--ink); -webkit-appearance: none; transition: border-color 0.2s, background 0.2s, box-shadow 0.2s; }
         .qty-input:focus { outline: none; border-color: var(--brand); background: var(--surface); box-shadow: 0 0 0 3px var(--brand-light); }
+        .qty-stepper { display: flex; align-items: stretch; flex-shrink: 0; min-height: 48px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); overflow: hidden; }
+        .qty-step { width: 25px; border: none; background: transparent; color: var(--brand); font-size: 16px; font-weight: 900; font-family: inherit; line-height: 1; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; transition: background 0.15s, color 0.15s, transform 0.12s var(--ease); }
+        .qty-step:active { background: var(--brand-light); transform: scale(0.86); }
+        .qty-step[disabled] { color: var(--muted); opacity: 0.4; cursor: default; transform: none; background: transparent; }
+        .qty-val { min-width: 20px; padding: 0 1px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; color: var(--ink); }
         .add-btn {
             flex: 1; min-width: 0; border: none; padding: 11px 4px; border-radius: 12px; cursor: pointer;
             font-weight: 800; font-size: 12.5px; font-family: inherit; color: #fff;
@@ -586,6 +591,7 @@
             .price-on-img { font-size: 12px; padding: 5px 9px; bottom: 8px; right: 8px; border-radius: 10px; }
             .price-on-img s { font-size: 9.5px; }
             .qty-input { width: 46px; }
+            .qty-step { width: 23px; }
             .add-btn { font-size: 12px; padding: 10px 2px; }
             .cart-section { padding: 16px; border-radius: 22px; }
             .nav-item { font-size: 10px; padding: 6px 4px; }
@@ -1448,7 +1454,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
                 `<div class="item-body">` +
                 (showImg ? '' : `<div class="item-header"><div class="item-info">${badge}<span class="item-name" onclick="openQuickView(${p.id})">${p.name}</span>${textPrice}${infoPrice}</div><button class="fav-btn" onclick="event.stopPropagation();toggleFavorite('${safeName}', ${cartPrice}, this)">${isFav?'❤️':'🤍'}</button></div>`) +
                 (showImg ? `<span class="item-name" onclick="openQuickView(${p.id})">${p.name}</span>${infoPrice}` : '') +
-                `<div class="item-footer"><input type="number" class="qty-input" id="qty_${p.id}" placeholder="0" min="1"><button class="add-btn" onclick="addToCart('${safeName}', ${cartPrice}, 'qty_${p.id}', this)">إضافة للسلة</button></div>` +
+                `<div class="item-footer"><div class="qty-stepper"><button type="button" class="qty-step" data-d="-1" aria-label="أقل" onclick="stepQty(this,-1)" disabled>−</button><span class="qty-val">1</span><button type="button" class="qty-step" data-d="1" aria-label="أكثر" onclick="stepQty(this,1)">+</button><input type="hidden" id="qty_${p.id}" value="1"></div><button class="add-btn" onclick="addToCart('${safeName}', ${cartPrice}, 'qty_${p.id}', this)">إضافة للسلة</button></div>` +
                 `</div></div>`;
         }
 
@@ -1614,7 +1620,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
         function renderFavorites() {
             let d = document.getElementById('favoritesList');
             if(!favorites.length){d.innerHTML='<p style="text-align:center;color:var(--primary);">المفضلة فارغة.</p>';return;}
-            d.innerHTML = sortProductsByName([...favorites]).map(p => { const sid = p.name.replace(/\s|\./g,''); const safeName = String(p.name).replace(/'/g,"\\'"); return `<div class="list-item card-hidden"><div class="item-body"><div class="item-header"><div class="item-info"><span class="item-name">${p.name}</span><span class="item-price">${p.price} ج.م</span></div><button class="fav-btn" onclick="toggleFavorite('${safeName}', ${p.price}, this)">❤️</button></div><div class="item-footer"><input type="number" class="qty-input" min="1" id="fq${sid}" placeholder="0"><button class="add-btn" onclick="addToCart('${safeName}', ${p.price}, 'fq${sid}', this)">إضافة للسلة</button></div></div></div>`; }).join('');            const fcards = d.querySelectorAll('.list-item.card-hidden');
+            d.innerHTML = sortProductsByName([...favorites]).map(p => { const sid = p.name.replace(/\s|\./g,''); const safeName = String(p.name).replace(/'/g,"\\'"); return `<div class="list-item card-hidden"><div class="item-body"><div class="item-header"><div class="item-info"><span class="item-name">${p.name}</span><span class="item-price">${p.price} ج.م</span></div><button class="fav-btn" onclick="toggleFavorite('${safeName}', ${p.price}, this)">❤️</button></div><div class="item-footer"><div class="qty-stepper"><button type="button" class="qty-step" data-d="-1" aria-label="أقل" onclick="stepQty(this,-1)" disabled>−</button><span class="qty-val">1</span><button type="button" class="qty-step" data-d="1" aria-label="أكثر" onclick="stepQty(this,1)">+</button><input type="hidden" id="fq${sid}" value="1"></div><button class="add-btn" onclick="addToCart('${safeName}', ${p.price}, 'fq${sid}', this)">إضافة للسلة</button></div></div></div>`; }).join('');            const fcards = d.querySelectorAll('.list-item.card-hidden');
             fcards.forEach((c, i) => setTimeout(()=>{c.classList.remove('card-hidden');c.classList.add('card-visible');}, Math.min(i*50,400)));
         }
 
@@ -1902,7 +1908,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
             const btn = btnEl || (event && event.currentTarget);
             if(q>0){
                 let e=cart.find(i=>i.name===n); if(e)e.qty+=q; else cart.push({id:Date.now(),name:n,price:p,qty:q});
-                updateCartDisplay();updateCartBadge();showToast(`تم إضافة ${n} ✔️`);document.getElementById(id).value='';
+                updateCartDisplay();updateCartBadge();showToast(`تم إضافة ${n} ✔️`);if(document.getElementById(id).closest('.qty-stepper'))resetQtyStepper(id);else document.getElementById(id).value='';
                 // #6 Button Pulse + Shake
                 if(btn){btn.classList.remove('pulse','shake'); void btn.offsetWidth; btn.classList.add('pulse','shake'); setTimeout(()=>btn.classList.remove('pulse','shake'),400);}
                 // #5 Fly to Cart (لو فيه صورة في البطاقة)
@@ -1930,6 +1936,21 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
                 }
             }
             else showToast("برجاء كتابة كمية", "error");
+        }
+        function stepQty(btn, d) {
+            const wrap = btn.closest('.qty-stepper'); if (!wrap) return;
+            const inp = wrap.querySelector('input'), out = wrap.querySelector('.qty-val');
+            let v = parseInt(inp.value, 10); if (!v || v < 1) v = 1;
+            v = Math.max(1, Math.min(999, v + d));
+            inp.value = v; if (out) out.textContent = v;
+            const minus = wrap.querySelector('.qty-step[data-d="-1"]'); if (minus) minus.disabled = (v <= 1);
+        }
+        function resetQtyStepper(id) {
+            const inp = document.getElementById(id); if (!inp) return;
+            inp.value = '1';
+            const wrap = inp.closest('.qty-stepper'); if (!wrap) return;
+            const out = wrap.querySelector('.qty-val'); if (out) out.textContent = '1';
+            const minus = wrap.querySelector('.qty-step[data-d="-1"]'); if (minus) minus.disabled = true;
         }
         function changeQty(id, d) { let i=cart.find(x=>x.id===id); if(i){i.qty+=d; if(i.qty<=0){cart=cart.filter(x=>x.id!==id); showToast("تم الحذف");} updateCartDisplay();updateCartBadge();} }
         function removeFromCart(id) { cart=cart.filter(i=>i.id!==id); updateCartDisplay();updateCartBadge();showToast("تم الحذف"); }
