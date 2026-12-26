@@ -329,7 +329,8 @@
         .qty-step { width: 25px; border: none; background: transparent; color: var(--brand); font-size: 16px; font-weight: 900; font-family: inherit; line-height: 1; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; -webkit-tap-highlight-color: transparent; transition: background 0.15s, color 0.15s, transform 0.12s var(--ease); }
         .qty-step:active { background: var(--brand-light); transform: scale(0.86); }
         .qty-step[disabled] { color: var(--muted); opacity: 0.4; cursor: default; transform: none; background: transparent; }
-        .qty-val { min-width: 20px; padding: 0 1px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; color: var(--ink); }
+        .qty-val { width: 24px; min-width: 24px; padding: 0; border: none; border-radius: 0; background: transparent; text-align: center; font-family: inherit; font-size: 14px; font-weight: 800; color: var(--ink); -webkit-appearance: none; appearance: none; outline: none; box-shadow: none; }
+        .qty-val:focus { background: var(--surface); border-radius: 6px; box-shadow: inset 0 0 0 2px var(--brand-light); }
         .add-btn {
             flex: 1; min-width: 0; border: none; padding: 11px 4px; border-radius: 12px; cursor: pointer;
             font-weight: 800; font-size: 12.5px; font-family: inherit; color: #fff;
@@ -1454,7 +1455,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
                 `<div class="item-body">` +
                 (showImg ? '' : `<div class="item-header"><div class="item-info">${badge}<span class="item-name" onclick="openQuickView(${p.id})">${p.name}</span>${textPrice}${infoPrice}</div><button class="fav-btn" onclick="event.stopPropagation();toggleFavorite('${safeName}', ${cartPrice}, this)">${isFav?'❤️':'🤍'}</button></div>`) +
                 (showImg ? `<span class="item-name" onclick="openQuickView(${p.id})">${p.name}</span>${infoPrice}` : '') +
-                `<div class="item-footer"><div class="qty-stepper"><button type="button" class="qty-step" data-d="-1" aria-label="أقل" onclick="stepQty(this,-1)" disabled>−</button><span class="qty-val">1</span><button type="button" class="qty-step" data-d="1" aria-label="أكثر" onclick="stepQty(this,1)">+</button><input type="hidden" id="qty_${p.id}" value="1"></div><button class="add-btn" onclick="addToCart('${safeName}', ${cartPrice}, 'qty_${p.id}', this)">إضافة للسلة</button></div>` +
+                `<div class="item-footer"><div class="qty-stepper"><button type="button" class="qty-step" data-d="-1" aria-label="أقل" onclick="stepQty(this,-1)" disabled>−</button><input class="qty-val" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" maxlength="3" value="1" aria-label="الكمية" onfocus="this.select()" onclick="this.select()" oninput="qtyTyping(this)" onblur="commitQtyField(this)" onkeydown="return qtyKey(event,this)"><button type="button" class="qty-step" data-d="1" aria-label="أكثر" onclick="stepQty(this,1)">+</button><input type="hidden" id="qty_${p.id}" value="1"></div><button class="add-btn" onclick="addToCart('${safeName}', ${cartPrice}, 'qty_${p.id}', this)">إضافة للسلة</button></div>` +
                 `</div></div>`;
         }
 
@@ -1620,7 +1621,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
         function renderFavorites() {
             let d = document.getElementById('favoritesList');
             if(!favorites.length){d.innerHTML='<p style="text-align:center;color:var(--primary);">المفضلة فارغة.</p>';return;}
-            d.innerHTML = sortProductsByName([...favorites]).map(p => { const sid = p.name.replace(/\s|\./g,''); const safeName = String(p.name).replace(/'/g,"\\'"); return `<div class="list-item card-hidden"><div class="item-body"><div class="item-header"><div class="item-info"><span class="item-name">${p.name}</span><span class="item-price">${p.price} ج.م</span></div><button class="fav-btn" onclick="toggleFavorite('${safeName}', ${p.price}, this)">❤️</button></div><div class="item-footer"><div class="qty-stepper"><button type="button" class="qty-step" data-d="-1" aria-label="أقل" onclick="stepQty(this,-1)" disabled>−</button><span class="qty-val">1</span><button type="button" class="qty-step" data-d="1" aria-label="أكثر" onclick="stepQty(this,1)">+</button><input type="hidden" id="fq${sid}" value="1"></div><button class="add-btn" onclick="addToCart('${safeName}', ${p.price}, 'fq${sid}', this)">إضافة للسلة</button></div></div></div>`; }).join('');            const fcards = d.querySelectorAll('.list-item.card-hidden');
+            d.innerHTML = sortProductsByName([...favorites]).map(p => { const sid = p.name.replace(/\s|\./g,''); const safeName = String(p.name).replace(/'/g,"\\'"); return `<div class="list-item card-hidden"><div class="item-body"><div class="item-header"><div class="item-info"><span class="item-name">${p.name}</span><span class="item-price">${p.price} ج.م</span></div><button class="fav-btn" onclick="toggleFavorite('${safeName}', ${p.price}, this)">❤️</button></div><div class="item-footer"><div class="qty-stepper"><button type="button" class="qty-step" data-d="-1" aria-label="أقل" onclick="stepQty(this,-1)" disabled>−</button><input class="qty-val" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" maxlength="3" value="1" aria-label="الكمية" onfocus="this.select()" onclick="this.select()" oninput="qtyTyping(this)" onblur="commitQtyField(this)" onkeydown="return qtyKey(event,this)"><button type="button" class="qty-step" data-d="1" aria-label="أكثر" onclick="stepQty(this,1)">+</button><input type="hidden" id="fq${sid}" value="1"></div><button class="add-btn" onclick="addToCart('${safeName}', ${p.price}, 'fq${sid}', this)">إضافة للسلة</button></div></div></div>`; }).join('');            const fcards = d.querySelectorAll('.list-item.card-hidden');
             fcards.forEach((c, i) => setTimeout(()=>{c.classList.remove('card-hidden');c.classList.add('card-visible');}, Math.min(i*50,400)));
         }
 
@@ -1904,6 +1905,9 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
         }
 
         function addToCart(n, p, id, btnEl) {
+            const qtyEl = document.getElementById(id);
+            const qtyWrap = qtyEl && qtyEl.closest ? qtyEl.closest('.qty-stepper') : null;
+            if (qtyWrap) commitQtyField(qtyWrap.querySelector('.qty-val'));
             let q = parseInt(document.getElementById(id).value);
             const btn = btnEl || (event && event.currentTarget);
             if(q>0){
@@ -1937,19 +1941,38 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
             }
             else showToast("برجاء كتابة كمية", "error");
         }
+        function qtyTyping(el) {
+            const clean = String(el.value).replace(/[^0-9]/g, '').slice(0, 3);
+            if (el.value !== clean) el.value = clean;
+        }
+        function qtyKey(e, el) {
+            if (e.key === 'Enter') { e.preventDefault(); commitQtyField(el); el.blur(); }
+            else if (e.key === 'Escape') { el.blur(); }
+        }
+        function commitQtyField(el) {
+            if (!el) return;
+            const wrap = el.closest('.qty-stepper'); if (!wrap) return;
+            const hidden = wrap.querySelector('input[type="hidden"]'); if (!hidden) return;
+            let v = parseInt(String(el.value).replace(/[^0-9]/g, ''), 10);
+            if (!v || isNaN(v) || v < 1) v = parseInt(hidden.value, 10) || 1;
+            v = Math.max(1, Math.min(999, v));
+            el.value = v; hidden.value = v;
+            const minus = wrap.querySelector('.qty-step[data-d="-1"]'); if (minus) minus.disabled = (v <= 1);
+        }
         function stepQty(btn, d) {
             const wrap = btn.closest('.qty-stepper'); if (!wrap) return;
-            const inp = wrap.querySelector('input'), out = wrap.querySelector('.qty-val');
-            let v = parseInt(inp.value, 10); if (!v || v < 1) v = 1;
+            const hidden = wrap.querySelector('input[type="hidden"]'), field = wrap.querySelector('.qty-val');
+            if (field) commitQtyField(field);
+            let v = parseInt(hidden.value, 10); if (!v || v < 1) v = 1;
             v = Math.max(1, Math.min(999, v + d));
-            inp.value = v; if (out) out.textContent = v;
+            hidden.value = v; if (field) field.value = v;
             const minus = wrap.querySelector('.qty-step[data-d="-1"]'); if (minus) minus.disabled = (v <= 1);
         }
         function resetQtyStepper(id) {
             const inp = document.getElementById(id); if (!inp) return;
             inp.value = '1';
             const wrap = inp.closest('.qty-stepper'); if (!wrap) return;
-            const out = wrap.querySelector('.qty-val'); if (out) out.textContent = '1';
+            const field = wrap.querySelector('.qty-val'); if (field) field.value = '1';
             const minus = wrap.querySelector('.qty-step[data-d="-1"]'); if (minus) minus.disabled = true;
         }
         function changeQty(id, d) { let i=cart.find(x=>x.id===id); if(i){i.qty+=d; if(i.qty<=0){cart=cart.filter(x=>x.id!==id); showToast("تم الحذف");} updateCartDisplay();updateCartBadge();} }
