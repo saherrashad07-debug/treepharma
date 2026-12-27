@@ -932,7 +932,8 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
             <p style="font-size:13px; color:var(--text-color); margin-bottom:12px;">علّم على الأصناف اللي عايزها عرض، واكتب سعر العرض لكل صنف (أقل من السعر الأصلي). الأدوية مش هتظهر هنا.</p>
             <input type="text" id="offersSearchInput" class="admin-input" placeholder="🔍 بحث بالاسم..." oninput="renderOffersList()" style="margin-bottom:12px;">
             <div id="offersList" style="max-height:55vh; overflow-y:auto;"></div>
-            <div style="margin-top:15px; display:flex; gap:10px; justify-content:flex-end;">
+            <div style="margin-top:15px; display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;">
+                <button class="admin-btn" style="background:#d32f2f; margin-right:auto;" onclick="clearAllOffers()">🗑️ مسح العرض كله</button>
                 <button class="admin-btn" style="background:#888;" onclick="closeOffersModal()">إلغاء</button>
                 <button class="admin-btn" style="background:#ff6f00;" onclick="saveOffers()">💾 حفظ العروض</button>
             </div>
@@ -2660,29 +2661,66 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
             offersDraft[id].price = parseFloat(val) || 0;
         }
 
+        async function clearAllOffers() {
+            if (!confirm('هتمسح كل أصناف العرض الأسبوعي وترجع زي ما كانت قبل العرض. متأكد؟')) return;
+            // هات كل الأصناف اللي في العرض، أي قسم، من غير ما نعتمد على القايمة اللي في الشاشة
+            let ids = [];
+            const PAGE = 1000;
+            let from = 0;
+            while (true) {
+                const { data, error } = await sb.from('products').select('id').eq('is_offer', true).order('id',{ascending:true}).range(from, from + PAGE - 1);
+                if (error || !data || !data.length) break;
+                ids = ids.concat(data.map(r => r.id));
+                if (data.length < PAGE) break;
+                from += PAGE;
+            }
+            if (!ids.length) { showToast('مفيش أصناف في العرض أصلاً'); return; }
+            let ok = 0;
+            for (let i = 0; i < ids.length; i += 100) {
+                const chunk = ids.slice(i, i + 100);
+                const { error } = await sb.from('products').update({ is_offer: false, offer_price: null }).in('id', chunk);
+                if (!error) ok += chunk.length;
+            }
+            showToast(`🗑️ تم مسح العرض (${ok} صنف)`);
+            closeOffersModal();
+            fetchProducts();
+            renderActiveOffersSummary();
+            loadAdminProducts();
+        }
+
         async function saveOffers() {
-            // نجمع العروض المختارة بس
-            const selected = [];
-            const unselectedIds = [];
+            // بنبعت اللي اتغير بس، والباقي بنسيبه، عشان الحفظ ميخدش دقيقة
+            const toSet = [];
+            const toClear = [];
             offersMedicalCache.forEach(p => {
                 const dr = offersDraft[p.id];
-                if (dr && dr.checked && dr.price > 0) {
-                    selected.push({ id: p.id, price: dr.price });
-                } else {
-                    unselectedIds.push(p.id);
+                const want = !!(dr && dr.checked && dr.price > 0);
+                const was = p.is_offer === true && p.offer_price != null;
+                if (want) {
+                    if (!was || Number(p.offer_price) !== Number(dr.price)) toSet.push({ id: p.id, price: dr.price });
+                } else if (was) {
+                    toClear.push(p.id);
                 }
             });
-            // تحديث المختارين: is_offer=true + offer_price=السعر
+            if (!toSet.length && !toClear.length) {
+                showToast('مفيش تغيير في العرض');
+                closeOffersModal();
+                return;
+            }
             let ok = 0, fail = 0;
-            for (const it of selected) {
-                const { error } = await sb.from('products').update({ is_offer: true, offer_price: it.price }).eq('id', it.id);
-                if (error) fail++; else ok++;
+            // ١. شيل اللي اتشال من العرض — دفعة واحدة كل ١٠٠ صنف
+            for (let i = 0; i < toClear.length; i += 100) {
+                const chunk = toClear.slice(i, i + 100);
+                const { error } = await sb.from('products').update({ is_offer: false, offer_price: null }).in('id', chunk);
+                if (error) fail += chunk.length; else ok += chunk.length;
             }
-            // إلغاء العروض من المش مختارين
-            for (const id of unselectedIds) {
-                await sb.from('products').update({ is_offer: false, offer_price: null }).eq('id', id);
+            // ٢. حدّث أسعار اللي اتغير — ١٠ أصناف في نفس الوقت
+            for (let i = 0; i < toSet.length; i += 10) {
+                const chunk = toSet.slice(i, i + 10);
+                const res = await Promise.all(chunk.map(it => sb.from('products').update({ is_offer: true, offer_price: it.price }).eq('id', it.id)));
+                res.forEach(r => { if (r.error) fail++; else ok++; });
             }
-            showToast(`✅ تم حفظ ${ok} عرض${fail ? ` (فشل ${fail})` : ''}`);
+            showToast(`✅ تم حفظ ${ok} صنف${fail ? ` (فشل ${fail})` : ''}`);
             closeOffersModal();
             fetchProducts();
             renderActiveOffersSummary();
