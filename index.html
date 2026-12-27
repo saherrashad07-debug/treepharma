@@ -349,6 +349,13 @@
         @keyframes zoomIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
 
         /* ====== السلة ====== */
+        .order-list .free-ship { margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--primary); border-radius: 12px; background: var(--surface-2); display: block; }
+        .order-list .free-ship .free-ship-text { font-size: 13px; color: var(--primary); font-weight: 700; margin-bottom: 6px; display: block; }
+        .order-list .free-ship .free-ship-bar { height: 8px; padding: 0; border: 0; display: block; border-radius: 99px; background: rgba(0,0,0,.12); overflow: hidden; }
+        .order-list .free-ship .free-ship-bar i { display: block; height: 100%; background: var(--primary); border-radius: 99px; transition: width .3s ease; }
+        .order-list .free-ship.done { background: #e6f7ef; border-style: solid; border-color: #0a7d4f; text-align: center; color: #0a7d4f; font-weight: 800; font-size: 13px; padding: 12px; }
+        body.dark-mode .order-list .free-ship .free-ship-bar { background: rgba(255,255,255,.18); }
+        body.dark-mode .order-list .free-ship.done { background: rgba(10,125,79,.22); color: #7be0b0; }
         .cart-section { background: var(--surface); padding: 20px; border-radius: var(--r-xl); border: 1px solid var(--line); box-shadow: var(--sh-2); }
         .cart-section h2 { color: var(--ink); border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-top: 0; font-size: 19px; font-weight: 900; letter-spacing: -0.3px; }
         .customer-info { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; background: var(--surface-2); padding: 16px; border-radius: var(--r-lg); border: 1px solid var(--line); }
@@ -1981,6 +1988,12 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
         function updateCartDisplay() {
             let d=document.getElementById('cartDisplay'); if(!cart.length){d.innerHTML='<div><span>السلة فارغة</span></div>';return;}
             let t=0,h=''; cart.forEach(i=>{let it=i.price*i.qty; t+=it; h+=`<div><span>${i.name} - ${it} ج.م</span><div class="cart-item-controls"><button class="qty-btn" onclick="changeQty(${i.id},-1)">-</button><span class="cart-item-qty">${i.qty}</span><button class="qty-btn" onclick="changeQty(${i.id},1)">+</button><button class="remove-btn" onclick="removeFromCart(${i.id})">حذف</button></div></div>`;});
+            const FREE_SHIP = 1000;
+            const rem = Math.max(0, Math.ceil(FREE_SHIP - t));
+            const pct = Math.min(100, Math.round((t / FREE_SHIP) * 100));
+            h += (rem > 0)
+                ? `<div class="free-ship"><div class="free-ship-text">باقي ${rem} ج.م وتوصيل مجاني</div><div class="free-ship-bar"><i style="width:${pct}%"></i></div></div>`
+                : `<div class="free-ship done">🎉 التوصيل مجاني على الطلب ده</div>`;
             h+=`<div style="font-weight:bold;color:var(--primary);margin-top:10px;"><span>الإجمالي:</span><span>${t} ج.م</span></div>`; d.innerHTML=h;
         }
         function updateCartBadge() { let b=document.getElementById('cartBadge'), q=cart.reduce((s,i)=>s+i.qty,0); if(q>0){b.style.display='block';b.innerText=q;} else b.style.display='none'; }
