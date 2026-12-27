@@ -2810,26 +2810,36 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
         }
 
         async function saveBestsellers() {
-            // نجمع الأكثر مبيعاً المختارة بس
-            const selected = [];
-            const unselectedIds = [];
+            // بنبعت اللي اتغير بس، والباقي بنسيبه، عشان الحفظ ميخدش دقيقة
+            const toSet = [];
+            const toClear = [];
             bestsellerMedicalCache.forEach(p => {
                 const dr = bestsellerDraft[p.id];
-                if (dr && dr.checked && dr.price > 0) {
-                    selected.push({ id: p.id, price: dr.price });
-                } else {
-                    unselectedIds.push(p.id);
+                const want = !!(dr && dr.checked && dr.price > 0);
+                const was = p.is_bestseller === true && p.bestseller_price != null;
+                if (want) {
+                    if (!was || Number(p.bestseller_price) !== Number(dr.price)) toSet.push({ id: p.id, price: dr.price });
+                } else if (was) {
+                    toClear.push(p.id);
                 }
             });
-            // تحديث المختارين: is_bestseller=true + bestseller_price=السعر
-            let ok = 0, fail = 0;
-            for (const it of selected) {
-                const { error } = await sb.from('products').update({ is_bestseller: true, bestseller_price: it.price }).eq('id', it.id);
-                if (error) fail++; else ok++;
+            if (!toSet.length && !toClear.length) {
+                showToast('مفيش تغيير في الأكثر مبيعاً');
+                closeBestsellerModal();
+                return;
             }
-            // إلغاء الأكثر مبيعاً من المش مختارين
-            for (const id of unselectedIds) {
-                await sb.from('products').update({ is_bestseller: false, bestseller_price: null }).eq('id', id);
+            let ok = 0, fail = 0;
+            // ١. شيل اللي اتشال — دفعة واحدة كل ١٠٠ صنف
+            for (let i = 0; i < toClear.length; i += 100) {
+                const chunk = toClear.slice(i, i + 100);
+                const { error } = await sb.from('products').update({ is_bestseller: false, bestseller_price: null }).in('id', chunk);
+                if (error) fail += chunk.length; else ok += chunk.length;
+            }
+            // ٢. حدّث أسعار اللي اتغير — ١٠ أصناف في نفس الوقت
+            for (let i = 0; i < toSet.length; i += 10) {
+                const chunk = toSet.slice(i, i + 10);
+                const res = await Promise.all(chunk.map(it => sb.from('products').update({ is_bestseller: true, bestseller_price: it.price }).eq('id', it.id)));
+                res.forEach(r => { if (r.error) fail++; else ok++; });
             }
             showToast(`✅ تم حفظ ${ok} صنف في الأكثر مبيعاً${fail ? ` (فشل ${fail})` : ''}`);
             closeBestsellerModal();
