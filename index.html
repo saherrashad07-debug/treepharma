@@ -1094,7 +1094,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
                         <input type="text" id="pName" class="admin-input" placeholder="اسم الصنف">
                         <input type="number" id="pPrice" class="admin-input" placeholder="السعر">
                         <input type="number" id="pDiscount" class="admin-input" placeholder="نسبة الخصم % (للأدوية فقط)" min="0" max="100" step="0.1" style="display:none;">
-                        <select id="pCategory" class="admin-input" onchange="document.getElementById('pDiscount').style.display = (this.value==='meds' ? 'block' : 'none');"><option value="medical">طبية / عام</option><option value="meds">أدوية</option></select>
+                        <select id="pCategory" class="admin-input" onchange="document.getElementById('pDiscount').style.display = (this.value==='meds' ? 'block' : 'none');"><option value="medical">طبية / عام</option><option value="home">مستلزمات المنزل</option><option value="meds">أدوية</option></select>
                         <input type="file" id="pImage" class="admin-input" accept="image/*">
                         <button class="admin-btn" onclick="addProduct()">حفظ ونشر الصنف</button>
                     </div>
@@ -1102,7 +1102,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
                     <div class="admin-box" style="border: 2px solid #004d40;">
                         <h3 style="color:#004d40;"><span class="icon" style="background:#004d40">⚙️</span> تحديث الأسعار (رفع إكسيل)</h3>
                         <p style="font-size:14px; color:var(--text-color); margin-bottom:15px;">رفع ملف Excel يحدث الأسعار، يضيف الجديد، ويخفي المش موجود (ما عدا العروض).</p>
-                        <select id="syncExcelCategory" class="admin-input"><option value="medical">طبية / عام</option><option value="meds">أدوية (يتطلب أعمدة: اسم / سعر / خصم)</option></select>
+                        <select id="syncExcelCategory" class="admin-input"><option value="medical">طبية / عام (أعمدة: اسم / سعر)</option><option value="home">مستلزمات المنزل (أعمدة: اسم / سعر)</option><option value="meds">أدوية (يتطلب أعمدة: اسم / سعر / خصم)</option></select>
                         <input type="file" id="syncExcelFile" class="admin-input" accept=".xlsx, .xls, .csv">
                         <button class="admin-btn" style="background:#004d40;" onclick="syncExcelPrices()">🔄 مزامنة الملف</button>
                     </div>
@@ -1197,6 +1197,10 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
                     <button class="view-btn" id="btnMeds" onclick="showMedicines()">
                         <svg class="view-art" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g class="ink" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M26 10h12"/><path d="M24 10v6c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-6"/><path d="M22 18h20c2.2 0 4 1.8 4 4v26c0 3.3-2.7 6-6 6H24c-3.3 0-6-2.7-6-6V22c0-2.2 1.8-4 4-4z"/><path d="M18 36h28"/><ellipse cx="44" cy="46" rx="6" ry="6" transform="rotate(45 44 46)"/><path d="M40.5 42.5l7 7" stroke-width="4"/></g></svg>
                         <span>الأدوية</span>
+                    </button>
+                    <button class="view-btn" id="btnHome" onclick="showHomeProducts()">
+                        <svg class="view-art" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g class="ink" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 30l20-16 20 16"/><path d="M18 28v22h28V28"/><path d="M26 50V38h12v12"/></g></svg>
+                        <span>مستلزمات المنزل</span>
                     </button>
                     <button class="view-btn" id="btnOffers" onclick="showWeeklyOffers()">
                         <svg class="view-art" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g class="ink" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M32 8l6 4 7-1 2 7 6 4-3 6 3 6-6 4-2 7-7-1-6 4-6-4-7 1-2-7-6-4 3-6-3-6 6-4 2-7 7 1z"/><path d="M23 41L41 23" stroke-width="3.2"/><circle cx="24" cy="24" r="4"/><circle cx="40" cy="40" r="4"/></g></svg>
@@ -1293,7 +1297,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
         const SUPABASE_URL = 'https://xspkizefwwhqdhxxewvj.supabase.co';
         const SUPABASE_KEY = 'sb_publishable_JTxJIB3ess8YXhxhnB-qzQ_cSyQVCjz';
         const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-        let allProducts = [], offerProducts = [], medsProducts = [], bestsellerProducts = [], currentProducts = [], cart = [], adminProductsCache = [];
+        let allProducts = [], offerProducts = [], medsProducts = [], homeProducts = [], bestsellerProducts = [], currentProducts = [], cart = [], adminProductsCache = [];
         let favorites = JSON.parse(localStorage.getItem('treePharma_favorites')) || [];
         let myOrders = JSON.parse(localStorage.getItem('treePharma_orders')) || [];
         let isHidingImages = false;
@@ -1376,19 +1380,22 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
                 let rawData = allRaw;
                 const seen = new Set();
                 rawData = rawData.filter(p => { const n = normalizeArabic(p.name); if(!n || seen.has(n)) return false; seen.add(n); return true; });
-                allProducts = sortProductsByName(rawData.filter(p => p.category !== 'meds'));  // كل الأصناف = medical + offers المعلّمة + bestsellers المعلّمة
+                allProducts = sortProductsByName(rawData.filter(p => p.category !== 'meds' && p.category !== 'home'));  // كل الأصناف = medical + offers المعلّمة + bestsellers المعلّمة
                 offerProducts = sortProductsByName(rawData.filter(p => p.is_offer === true && p.category !== 'meds'));
                 medsProducts = sortProductsByName(rawData.filter(p => p.category === 'meds'));
+                homeProducts = sortProductsByName(rawData.filter(p => p.category === 'home'));
                 bestsellerProducts = sortProductsByName(rawData.filter(p => p.is_bestseller === true && p.category !== 'meds'));
                 const _persistCache = () => { try {
                     localStorage.setItem('treePharma_data', JSON.stringify(allProducts));
                     localStorage.setItem('treePharma_meds', JSON.stringify(medsProducts));
                     localStorage.setItem('treePharma_offers', JSON.stringify(offerProducts));
+                    localStorage.setItem('treePharma_home', JSON.stringify(homeProducts));
                     localStorage.setItem('treePharma_bestsellers', JSON.stringify(bestsellerProducts));
                 } catch (e) {} };
                 if (window.requestIdleCallback) requestIdleCallback(_persistCache, { timeout: 5000 }); else setTimeout(_persistCache, 1500);
                 if (document.getElementById("btnAll").classList.contains("active")) { currentProducts = allProducts; resetPagination(); filterProducts(); }
                 else if (document.getElementById("btnMeds").classList.contains("active")) { currentProducts = medsProducts; resetPagination(); filterProducts(); }
+                else if (document.getElementById("btnHome") && document.getElementById("btnHome").classList.contains("active")) { currentProducts = homeProducts; resetPagination(); filterProducts(); }
                 else if (document.getElementById("btnOffers").classList.contains("active")) { currentProducts = offerProducts; resetPagination(); filterProducts(); }
                 else if (document.getElementById("btnBestsellers").classList.contains("active")) { currentProducts = bestsellerProducts; resetPagination(); filterProducts(); }
             } catch (e) {
@@ -1396,6 +1403,8 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
                 if (cached) { allProducts = JSON.parse(cached); if (document.getElementById("btnAll").classList.contains("active")) { currentProducts = allProducts; resetPagination(); filterProducts(); } }
                 let cachedMeds = localStorage.getItem('treePharma_meds');
                 if (cachedMeds) { medsProducts = JSON.parse(cachedMeds); if (document.getElementById("btnMeds").classList.contains("active")) { currentProducts = medsProducts; resetPagination(); filterProducts(); } }
+                let cachedHome = localStorage.getItem('treePharma_home');
+                if (cachedHome) { homeProducts = JSON.parse(cachedHome); if (document.getElementById("btnHome") && document.getElementById("btnHome").classList.contains("active")) { currentProducts = homeProducts; resetPagination(); filterProducts(); } }
                 let cachedOffers = localStorage.getItem('treePharma_offers');
                 if (cachedOffers) { offerProducts = JSON.parse(cachedOffers); if (document.getElementById("btnOffers").classList.contains("active")) { currentProducts = offerProducts; resetPagination(); filterProducts(); } }
                 let cachedBestsellers = localStorage.getItem('treePharma_bestsellers');
@@ -1403,7 +1412,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
             }
         }
 
-        const setActiveButton = (id) => { ["btnAll","btnMeds","btnOffers","btnBestsellers"].forEach(b => document.getElementById(b).classList.remove("active")); document.getElementById(id).classList.add("active"); };
+        const setActiveButton = (id) => { ["btnAll","btnMeds","btnHome","btnOffers","btnBestsellers"].forEach(b => document.getElementById(b).classList.remove("active")); document.getElementById(id).classList.add("active"); };
         const ITEMS_PER_PAGE = 60;  // عدد البطاقات اللي بتتحمل في كل مرة (عشان المتصفح ما يهنجش مع 2000 صنف)
         let currentDisplayList = [];  // القائمة المصفّاة الحالية (كلها)
         let loadedCount = 0;  // عدد البطاقات المعروضة حالياً
@@ -1412,6 +1421,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
         // أي تبويب العميل دوّس عليه بنفسه → البحث الصامت يتلغي (يارجع يعرض كل الأصناف)
         const showAllProducts = () => { currentProducts = allProducts; setActiveButton("btnAll"); silentSearchTerm = ''; resetPagination(); filterProducts(); };
         const showMedicines = () => { currentProducts = medsProducts; setActiveButton("btnMeds"); silentSearchTerm = ''; resetPagination(); filterProducts(); };
+        const showHomeProducts = () => { currentProducts = homeProducts; setActiveButton("btnHome"); silentSearchTerm = ''; resetPagination(); filterProducts(); };
         const showWeeklyOffers = () => { currentProducts = offerProducts; setActiveButton("btnOffers"); silentSearchTerm = ''; resetPagination(); filterProducts(); };
         const showBestsellers = () => { currentProducts = bestsellerProducts; setActiveButton("btnBestsellers"); silentSearchTerm = ''; resetPagination(); filterProducts(); };
 
@@ -1533,7 +1543,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
             // ====== البحث الشامل: لو العميل كتب في خانة البحث، ندور في كل الأقسام ======
             // (مش في القسم المفتوح بس — لو فاتح "المستلزمات" وكتب اسم دواء، الدواء يظهر)
             if (typed.trim()) {
-                const everything = [...allProducts, ...medsProducts];
+                const everything = [...allProducts, ...medsProducts, ...homeProducts];
                 const seenNames = new Set();
                 const pool = everything.filter(p => {
                     if (!p.name) return false;
@@ -1675,7 +1685,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
         let heroDragStartX = null;    // بداية السحب بالإصبع
 
         // أسماء الكاتيجوري بالعربي (للأدمن)
-        const HERO_CAT_LABELS = { medical: 'المستلزمات', meds: 'الأدوية', offers: 'العرض الأسبوعي', bestsellers: 'الأكثر مبيعاً' };
+        const HERO_CAT_LABELS = { medical: 'المستلزمات', meds: 'الأدوية', home: 'مستلزمات المنزل', offers: 'العرض الأسبوعي', bestsellers: 'الأكثر مبيعاً' };
 
         // تحميل الشرائح النشطة وعرض الكاروسيل (للعميل)
         async function loadHeroSlides() {
@@ -1815,7 +1825,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
         }
 
         // خريطة الكاتيجوري → دالة فتح التبويب
-        const HERO_TABS = { medical: showAllProducts, meds: showMedicines, offers: showWeeklyOffers, bestsellers: showBestsellers };
+        const HERO_TABS = { medical: showAllProducts, meds: showMedicines, home: showHomeProducts, offers: showWeeklyOffers, bestsellers: showBestsellers };
 
         /* ====== إدارة الكاروسيل من صفحة الأدمن ====== */
         let heroAdminCache = [];  // كل الشرائح (نشطة + مخفية)
@@ -2510,7 +2520,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
 
         // ====== مسح كل أصناف كاتيجوري معين ======
         async function deleteCategoryProducts(category) {
-            const catName = category === 'meds' ? 'الأدوية' : 'المستلزمات الطبية';
+            const catName = category === 'meds' ? 'الأدوية' : (category === 'home' ? 'مستلزمات المنزل' : 'المستلزمات الطبية');
             const st = document.getElementById('deleteCategoryStatus');
             // التأكيد الأول: كتابة "حذف"
             const confirmText = prompt(`⚠️ تحذير شديد!\n\nهذا سيحذف كل أصناف ${catName} نهائياً من قاعدة البيانات (لا يمكن التراجع).\n\nللتأكيد، اكتب كلمة "حذف" في الخانة:`);
@@ -2593,7 +2603,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
             const l=document.getElementById('adminProductList'),s=document.getElementById('adminSearchInput').value.toLowerCase().trim();
             let p=sortProductsByName(adminProductsCache.filter(x=>x.name&&x.name.toLowerCase().includes(s)));
             if(!p.length){l.innerHTML='<p style="text-align:center;color:var(--primary);">لا توجد أصناف.</p>';return;}
-            let g='',m='',gc=0,mc=0;
+            let g='',m='',hm='',gc=0,mc=0,hmc=0;
             p.forEach(x=>{
                 let st=x.is_active?'':'opacity:0.5;border:1px dashed #ff4d4d;';
                 let ba=x.is_active?'':'<span style="background:#d32f2f;color:#fff;padding:2px 8px;border-radius:12px;font-size:10px;">مخفي</span>';
@@ -2601,9 +2611,9 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
                 let discountField = x.category==='meds' ? `<input type="number" id="d_${x.id}" value="${x.discount||0}" class="admin-input" style="width:80px;margin:0;text-align:center;background:var(--input-bg);color:var(--text-color);" title="نسبة الخصم %">` : '';
                 let discountLabel = x.category==='meds' ? '<span style="font-size:11px;color:#d32f2f;font-weight:bold;">خصم%</span>' : '';
                 let it=`<div class="admin-product-item" style="${st}"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><input type="text" id="n_${x.id}" value="${x.name}" class="admin-input" style="flex:1;min-width:140px;margin:0;font-weight:bold;background:var(--input-bg);color:var(--text-color);"><input type="number" id="p_${x.id}" value="${x.price}" class="admin-input" style="width:100px;margin:0;text-align:center;background:var(--input-bg);color:var(--text-color);">${discountLabel}${discountField}${offerBadge}${ba}</div><div style="display:flex;gap:10px;align-items:center;justify-content:flex-end;"><input type="file" id="i_${x.id}" accept="image/*" style="flex:1;border:none;background:transparent;"><button class="admin-icon-btn save" onclick="updateProduct(${x.id})">💾</button>${x.is_active?`<button class="admin-icon-btn toggle" onclick="toggleProductVisibility(${x.id},false)">👁️</button>`:`<button class="admin-icon-btn toggle" onclick="toggleProductVisibility(${x.id},true)">🚫</button>`}<button class="admin-icon-btn delete" onclick="deleteProduct(${x.id})">🗑️</button></div></div>`;
-                if(x.category==='meds'){m+=it;mc++;} else {g+=it;gc++;}
+                if(x.category==='meds'){m+=it;mc++;} else if(x.category==='home'){hm+=it;hmc++;} else {g+=it;gc++;}
             });
-            let h=''; if(g){h+=`<div class="admin-category-header">الأصناف <span>${gc}</span></div>${g}`;} if(m){h+=`<div class="admin-category-header" style="background:#d32f2f;">الأدوية <span>${mc}</span></div>${m}`;} l.innerHTML=h||'<p style="text-align:center;color:var(--primary);">لا توجد أصناف.</p>';
+            let h=''; if(g){h+=`<div class="admin-category-header">الأصناف <span>${gc}</span></div>${g}`;} if(m){h+=`<div class="admin-category-header" style="background:#d32f2f;">الأدوية <span>${mc}</span></div>${m}`;} if(hm){h+=`<div class="admin-category-header" style="background:#00695c;">مستلزمات المنزل <span>${hmc}</span></div>${hm}`;} l.innerHTML=h||'<p style="text-align:center;color:var(--primary);">لا توجد أصناف.</p>';
         }
 
         function showNoImageReport() {
@@ -3275,7 +3285,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
         }, { passive: true });
 
         // عنوان القسم + العدّاد (بيتابع التبويب النشط)
-        var BTN_TITLES = { btnAll: 'المستلزمات', btnMeds: 'الأدوية', btnOffers: 'العرض الأسبوعي', btnBestsellers: 'الأكثر مبيعاً' };
+        var BTN_TITLES = { btnAll: 'المستلزمات', btnMeds: 'الأدوية', btnHome: 'مستلزمات المنزل', btnOffers: 'العرض الأسبوعي', btnBestsellers: 'الأكثر مبيعاً' };
         var titleEl = document.getElementById('sectionTitle');
         var countEl = document.getElementById('sectionCount');
         function syncTitle() {
@@ -3332,19 +3342,20 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
         // JSON out of localStorage here is what made the first product tap stutter
         try {
             if (typeof allProducts !== 'undefined' && allProducts && allProducts.length) {
-                lists = { all: allProducts, meds: medsProducts, offers: offerProducts, best: bestsellerProducts };
+                lists = { all: allProducts, meds: medsProducts, home: homeProducts, offers: offerProducts, best: bestsellerProducts };
             }
         } catch (e) {}
         if (!lists) {
             lists = {
                 all: readList('treePharma_data'),
                 meds: readList('treePharma_meds'),
+                home: readList('treePharma_home'),
                 offers: readList('treePharma_offers'),
                 best: readList('treePharma_bestsellers')
             };
         }
         var add = function (p) { if (p && p.id != null && !P[p.id]) P[p.id] = p; };
-        lists.all.forEach(add); lists.meds.forEach(add); lists.offers.forEach(add); lists.best.forEach(add);
+        lists.all.forEach(add); lists.meds.forEach(add); (lists.home || []).forEach(add); lists.offers.forEach(add); lists.best.forEach(add);
         return lists;
     }
     function effectivePrice(p) {
@@ -3355,6 +3366,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
     }
     function sectionName(p) {
         if (p.category === 'meds') return 'الأدوية';
+        if (p.category === 'home') return 'مستلزمات المنزل';
         if (p.is_offer) return 'العرض الأسبوعي';
         if (p.is_bestseller) return 'الأكثر مبيعاً';
         return 'المستلزمات الطبية';
