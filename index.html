@@ -1191,7 +1191,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
                 </section>
                 <div id="homeRails"></div>
                 <div class="view-buttons">
-                    <button class="view-btn" id="btnAll" onclick="showAllProducts()">
+                    <button class="view-btn active" id="btnAll" onclick="showAllProducts()">
                         <svg class="view-art" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g class="ink" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="22" width="44" height="32" rx="6"/><path d="M24 22v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6"/><path d="M32 28v12M26 34h12"/></g></svg>
                         <span>المستلزمات</span>
                     </button>
@@ -1203,16 +1203,8 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
                         <svg class="view-art" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g class="ink" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 30l20-16 20 16"/><path d="M18 28v22h28V28"/><path d="M26 50V38h12v12"/></g></svg>
                         <span>مستلزمات المنزل</span>
                     </button>
-                    <button class="view-btn" id="btnOffers" onclick="showWeeklyOffers()">
-                        <svg class="view-art" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g class="ink" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M32 8l6 4 7-1 2 7 6 4-3 6 3 6-6 4-2 7-7-1-6 4-6-4-7 1-2-7-6-4 3-6-3-6 6-4 2-7 7 1z"/><path d="M23 41L41 23" stroke-width="3.2"/><circle cx="24" cy="24" r="4"/><circle cx="40" cy="40" r="4"/></g></svg>
-                        <span>العرض الأسبوعي</span>
-                    </button>
-                    <button class="view-btn active" id="btnBestsellers" onclick="showBestsellers()">
-                        <svg class="view-art" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g class="ink" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 12h28v8c0 8-6 12-10 14v8"/><path d="M22 12v14c0 5.5 4.5 10 10 10s10-4.5 10-10V12"/><path d="M28 46h8M26 52h12M24 58h16"/></g></svg>
-                        <span>الأكثر مبيعاً</span>
-                    </button>
                 </div>
-                <div class="section-head"><h3 id="sectionTitle">الأكثر مبيعاً</h3><span class="section-count" id="sectionCount"></span></div><div class="product-list" id="productList"><div class="skel-card"><div class="skel-img"></div><div class="skel-line w70"></div><div class="skel-line w45"></div><div class="skel-btn"></div></div><div class="skel-card"><div class="skel-img"></div><div class="skel-line w70"></div><div class="skel-line w45"></div><div class="skel-btn"></div></div><div class="skel-card"><div class="skel-img"></div><div class="skel-line w70"></div><div class="skel-line w45"></div><div class="skel-btn"></div></div><div class="skel-card"><div class="skel-img"></div><div class="skel-line w70"></div><div class="skel-line w45"></div><div class="skel-btn"></div></div></div>
+                <div class="section-head"><h3 id="sectionTitle">المستلزمات</h3><span class="section-count" id="sectionCount"></span></div><div class="product-list" id="productList"><div class="skel-card"><div class="skel-img"></div><div class="skel-line w70"></div><div class="skel-line w45"></div><div class="skel-btn"></div></div><div class="skel-card"><div class="skel-img"></div><div class="skel-line w70"></div><div class="skel-line w45"></div><div class="skel-btn"></div></div><div class="skel-card"><div class="skel-img"></div><div class="skel-line w70"></div><div class="skel-line w45"></div><div class="skel-btn"></div></div><div class="skel-card"><div class="skel-img"></div><div class="skel-line w70"></div><div class="skel-line w45"></div><div class="skel-btn"></div></div></div>
             </div>
             <div id="maintenanceMessage" class="maintenance-message" style="display:none;">
                 <div class="loader"></div>
@@ -1397,8 +1389,8 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
                 if (document.getElementById("btnAll").classList.contains("active")) { currentProducts = allProducts; resetPagination(); filterProducts(); }
                 else if (document.getElementById("btnMeds").classList.contains("active")) { currentProducts = medsProducts; resetPagination(); filterProducts(); }
                 else if (document.getElementById("btnHome") && document.getElementById("btnHome").classList.contains("active")) { currentProducts = homeProducts; resetPagination(); filterProducts(); }
-                else if (document.getElementById("btnOffers").classList.contains("active")) { currentProducts = offerProducts; resetPagination(); filterProducts(); }
-                else if (document.getElementById("btnBestsellers").classList.contains("active")) { currentProducts = bestsellerProducts; resetPagination(); filterProducts(); }
+                else if ((document.getElementById("btnOffers") && document.getElementById("btnOffers").classList.contains("active"))) { currentProducts = offerProducts; resetPagination(); filterProducts(); }
+                else if ((document.getElementById("btnBestsellers") && document.getElementById("btnBestsellers").classList.contains("active"))) { currentProducts = bestsellerProducts; resetPagination(); filterProducts(); }
             } catch (e) {
                 let cached = localStorage.getItem('treePharma_data');
                 if (cached) { allProducts = JSON.parse(cached); if (document.getElementById("btnAll").classList.contains("active")) { currentProducts = allProducts; resetPagination(); filterProducts(); } }
@@ -1407,13 +1399,13 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
                 let cachedHome = localStorage.getItem('treePharma_home');
                 if (cachedHome) { homeProducts = JSON.parse(cachedHome); if (document.getElementById("btnHome") && document.getElementById("btnHome").classList.contains("active")) { currentProducts = homeProducts; resetPagination(); filterProducts(); } }
                 let cachedOffers = localStorage.getItem('treePharma_offers');
-                if (cachedOffers) { offerProducts = JSON.parse(cachedOffers); if (document.getElementById("btnOffers").classList.contains("active")) { currentProducts = offerProducts; resetPagination(); filterProducts(); } }
+                if (cachedOffers) { offerProducts = JSON.parse(cachedOffers); if ((document.getElementById("btnOffers") && document.getElementById("btnOffers").classList.contains("active"))) { currentProducts = offerProducts; resetPagination(); filterProducts(); } }
                 let cachedBestsellers = localStorage.getItem('treePharma_bestsellers');
-                if (cachedBestsellers) { bestsellerProducts = JSON.parse(cachedBestsellers); if (document.getElementById("btnBestsellers").classList.contains("active")) { currentProducts = bestsellerProducts; resetPagination(); filterProducts(); } }
+                if (cachedBestsellers) { bestsellerProducts = JSON.parse(cachedBestsellers); if ((document.getElementById("btnBestsellers") && document.getElementById("btnBestsellers").classList.contains("active"))) { currentProducts = bestsellerProducts; resetPagination(); filterProducts(); } }
             }
         }
 
-        const setActiveButton = (id) => { ["btnAll","btnMeds","btnHome","btnOffers","btnBestsellers"].forEach(b => document.getElementById(b).classList.remove("active")); document.getElementById(id).classList.add("active"); };
+        const setActiveButton = (id) => { ["btnAll","btnMeds","btnHome","btnOffers","btnBestsellers"].forEach(b => { const el = document.getElementById(b); if (el) el.classList.remove("active"); }); const t = document.getElementById(id); if (t) t.classList.add("active"); };
         const ITEMS_PER_PAGE = 60;  // عدد البطاقات اللي بتتحمل في كل مرة (عشان المتصفح ما يهنجش مع 2000 صنف)
         let currentDisplayList = [];  // القائمة المصفّاة الحالية (كلها)
         let loadedCount = 0;  // عدد البطاقات المعروضة حالياً
@@ -1423,8 +1415,8 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
         const showAllProducts = () => { currentProducts = allProducts; setActiveButton("btnAll"); silentSearchTerm = ''; resetPagination(); filterProducts(); };
         const showMedicines = () => { currentProducts = medsProducts; setActiveButton("btnMeds"); silentSearchTerm = ''; resetPagination(); filterProducts(); };
         const showHomeProducts = () => { currentProducts = homeProducts; setActiveButton("btnHome"); silentSearchTerm = ''; resetPagination(); filterProducts(); };
-        const showWeeklyOffers = () => { currentProducts = offerProducts; setActiveButton("btnOffers"); silentSearchTerm = ''; resetPagination(); filterProducts(); };
-        const showBestsellers = () => { currentProducts = bestsellerProducts; setActiveButton("btnBestsellers"); silentSearchTerm = ''; resetPagination(); filterProducts(); };
+        const showWeeklyOffers = () => { currentProducts = offerProducts; setActiveButton("btnOffers"); silentSearchTerm = ''; resetPagination(); filterProducts(); window.__secTitle = "العرض الأسبوعي"; var _t1 = document.getElementById("sectionTitle"); if (_t1) _t1.textContent = window.__secTitle; };
+        const showBestsellers = () => { currentProducts = bestsellerProducts; setActiveButton("btnBestsellers"); silentSearchTerm = ''; resetPagination(); filterProducts(); window.__secTitle = "الأكثر مبيعاً"; var _t2 = document.getElementById("sectionTitle"); if (_t2) _t2.textContent = window.__secTitle; };
 
         // بناء HTML لبطاقة واحدة (مستخرجة عشان تتعد استخدامها في الـ pagination)
         // تصميم «الصورة البطل»: الصورة بتملى أعلى الكارت والقلب والشارة والسعر فوقها
@@ -1576,9 +1568,9 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
                 }
                 return;
             }
-            let isOffer = document.getElementById("btnOffers").classList.contains("active");
+            let isOffer = (document.getElementById("btnOffers") && document.getElementById("btnOffers").classList.contains("active"));
             let isMeds = document.getElementById("btnMeds").classList.contains("active");
-            let isBestseller = document.getElementById("btnBestsellers").classList.contains("active");
+            let isBestseller = (document.getElementById("btnBestsellers") && document.getElementById("btnBestsellers").classList.contains("active"));
             currentDisplayList = f;
             loadedCount = 0;
             renderProductPage(l, isOffer, isMeds, isBestseller);
@@ -3292,6 +3284,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
         function syncTitle() {
             var active = document.querySelector('.view-buttons .view-btn.active');
             if (active && titleEl && BTN_TITLES[active.id]) titleEl.textContent = BTN_TITLES[active.id];
+            else if (titleEl && window.__secTitle) titleEl.textContent = window.__secTitle;
         }
         function refreshSection() {
             var n = (typeof currentDisplayList !== 'undefined' && currentDisplayList && currentDisplayList.length)
