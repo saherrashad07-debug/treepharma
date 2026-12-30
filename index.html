@@ -8,7 +8,7 @@
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Tree Pharma - تري فارما للمستزمات الطبية</title>
+    <title>Tree Pharma - تري فارما للمستلزمات الطبية</title>
     
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#0b7d64">
@@ -17,17 +17,17 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Tree Pharma">
 
-    <meta name="description" content="تري فارما للمستزمات الطبية">
+    <meta name="description" content="تري فارما للمستلزمات الطبية">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Tree Pharma - تري فارما للمستزمات الطبية">
-    <meta property="og:description" content="تري فارما للمستزمات الطبية">
+    <meta property="og:title" content="Tree Pharma - تري فارما للمستلزمات الطبية">
+    <meta property="og:description" content="تري فارما للمستلزمات الطبية">
     <meta property="og:image" content="https://treepharma.vercel.app/logo.jpg.jpg">
     <meta property="og:url" content="https://treepharma.vercel.app/">
     <meta property="og:site_name" content="Tree Pharma">
     <meta property="og:locale" content="ar_AR">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Tree Pharma - تري فارما للمستزمات الطبية">
-    <meta name="twitter:description" content="تري فارما للمستزمات الطبية">
+    <meta name="twitter:title" content="Tree Pharma - تري فارما للمستلزمات الطبية">
+    <meta name="twitter:description" content="تري فارما للمستلزمات الطبية">
     <meta name="twitter:image" content="https://treepharma.vercel.app/logo.jpg.jpg">
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -900,7 +900,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
             <input type="text" id="searchInput" class="search-input" placeholder="ابحث في كل الأقسام..." oninput="filterProducts()">
         </div>
         <div class="header-actions">
-            <button id="installAppBtn" class="install-btn">تحميل الابليكشن</button>
+            <button id="installAppBtn" class="install-btn">تحميل التطبيق</button>
             <button class="theme-toggle" onclick="toggleDarkMode()" id="themeToggleBtn" aria-label="الوضع الليلي">🌙</button>
         </div>
     </header>
@@ -979,7 +979,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
             </div>
             <div class="ios-install-step">
                 <div class="step-num">2</div>
-                <div class="step-text">اسحل للأسفل واختر من القائمة: <strong>«Add to Home Screen»</strong> أو <strong>«إضافة إلى الشاشة الرئيسية»</strong></div>
+                <div class="step-text">اسحب للأسفل واختر من القائمة: <strong>«Add to Home Screen»</strong> أو <strong>«إضافة إلى الشاشة الرئيسية»</strong></div>
             </div>
             <div class="ios-install-step">
                 <div class="step-num">3</div>
@@ -1108,7 +1108,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
 
                     <div class="admin-box" style="border: 2px solid #004d40;">
                         <h3 style="color:#004d40;"><span class="icon" style="background:#004d40">⚙️</span> تحديث الأسعار (رفع إكسيل)</h3>
-                        <p style="font-size:14px; color:var(--text-color); margin-bottom:15px;">رفع ملف Excel يحدث الأسعار، يضيف الجديد، ويخفي المش موجود (ما عدا العروض).</p>
+                        <p style="font-size:14px; color:var(--text-color); margin-bottom:15px;">رفع ملف Excel يحدث الأسعار، يضيف الجديد، ويخفي اللي مش موجود (ما عدا العروض).</p>
                         <select id="syncExcelCategory" class="admin-input"><option value="medical">طبية / عام (أعمدة: اسم / سعر)</option><option value="home">مستلزمات المنزل (أعمدة: اسم / سعر)</option><option value="meds">أدوية (يتطلب أعمدة: اسم / سعر / خصم)</option></select>
                         <input type="file" id="syncExcelFile" class="admin-input" accept=".xlsx, .xls, .csv">
                         <button class="admin-btn" style="background:#004d40;" onclick="syncExcelPrices()">🔄 مزامنة الملف</button>
@@ -1116,7 +1116,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
 
                     <div class="admin-box" style="border: 2px solid #1976d2;">
                         <h3 style="color:#1976d2;"><span class="icon" style="background:#1976d2">🖼️</span> رفع صور بالجملة</h3>
-                        <p style="font-size:14px; color:var(--text-color); margin-bottom:15px;">ارفع الصور اسمها مطابق لاسم الصنف كما هو في الموقع.</p>
+                        <p style="font-size:14px; color:var(--text-color); margin-bottom:15px;">ارفع الصور واسم كل صورة مطابق لاسم الصنف كما هو في الموقع.</p>
                         <input type="file" id="bulkImageInput" class="admin-input" accept="image/*" multiple>
                         <button class="admin-btn" style="background:#1976d2;" onclick="bulkUploadImages()">رفع الصور</button>
                         <div id="bulkUploadStatus" style="margin-top:15px; font-weight:bold; text-align:center; min-height:80px; padding:15px; background:var(--secondary-bg); border-radius:12px; border:1px dashed var(--border-color);"></div>
@@ -1232,7 +1232,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
                     <input type="text" id="clientName" placeholder="اسم العميل (صيدلية / مركز)">
                     <input type="text" id="clientAddress" placeholder="العنوان بالتفصيل">
                     <input type="text" id="clientPhone" placeholder="رقم الموبايل">
-                    <textarea id="orderNotes" placeholder="ملاحظات الطلب (اختياري): مثال - التوصيل موعد معين"></textarea>
+                    <textarea id="orderNotes" placeholder="ملاحظات الطلب (اختياري): مثال: التوصيل في موعد معين"></textarea>
                 </div>
                 <div class="payment-section">
                     <h3>طريقة الدفع</h3>
@@ -1266,8 +1266,8 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
                 <div class="contact-item"><span>5010048 (أرضي)</span><a href="tel:5010048">اتصال</a></div>
                 <div class="contact-item"><span>5003717 (أرضي)</span><a href="tel:5003717">اتصال</a></div>
                 <div class="contact-item"><span>5013813 (أرضي)</span><a href="tel:5013813">اتصال</a></div>
-                <div class="contact-item"><span style="color:#d32f2f;">01220202473 (شكاوي)</span><a href="tel:01220202473" style="background:#d32f2f;">اتصال</a></div>
-                <a href="https://wa.me/201274906271" class="whatsapp-btn-large" target="_blank">مراسلتنا على واتساب</a>
+                <div class="contact-item"><span style="color:#d32f2f;">01220202473 (شكاوى)</span><a href="tel:01220202473" style="background:#d32f2f;">اتصال</a></div>
+                <a href="https://wa.me/201274906271" class="whatsapp-btn-large" target="_blank">راسلنا على واتساب</a>
                 <div class="missing-item-banner">
                     <h3>لم تجد ما تبحث عنه؟</h3>
                     <p>يمكنك طلب أي صنف غير موجود وسنوفره لك.</p>
@@ -1556,7 +1556,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
         // ====== البحث الصامت (لما العميل يدوس على صورة الكاروسيل) ======
         // الكلمة بتتحط هنا بدل خانة البحث — العميل مش شايف أي حاجة اتكتبت
         let silentSearchTerm = '';
-        // كلمة البحث اللي جاية من الكاروسيل تتفلتر بالمرادفات العربية (ى/ي، ة/ه، أ/ا) عشان النتايج تطلع كاملة
+        // كلمة البحث اللي جاية من الكاروسيل تتفلتر بالمرادفات العربية (ى/ي، ة/ه، أ/ا) عشان النتائج تطلع كاملة
         const matchesSilent = (name, term) => {
             if (!term) return true;
             return normalizeArabic(name).includes(normalizeArabic(term));
@@ -1631,7 +1631,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
             }
         }
 
-        // ====== عرض نتايج البحث الشامل ======
+        // ====== عرض نتائج البحث الشامل ======
         // زي renderProductPage بالظبط، بس كل صنف بياخد السعر والعلامة بتوعه هو
         // (دواء بخصمه / صنف عرض بعرضه / الأكثر مبيعاً بسعره الخاص) مش بتوع القسم المفتوح
         function renderSearchPage(l) {
@@ -1644,7 +1644,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
             }).join('');
             loadedCount = slice.length;
             animateCards(l, 0);
-            l.insertAdjacentHTML('beforeend', `<div style="grid-column:1/-1;text-align:center;padding:6px 10px;font-size:13px;color:var(--primary);opacity:0.75;">🔎 نتايج البحث من كل الأقسام (${currentDisplayList.length} صنف)</div>`);
+            l.insertAdjacentHTML('beforeend', `<div style="grid-column:1/-1;text-align:center;padding:6px 10px;font-size:13px;color:var(--primary);opacity:0.75;">🔎 نتائج البحث من كل الأقسام (${currentDisplayList.length} صنف)</div>`);
             if (loadedCount < currentDisplayList.length) {
                 const remaining = currentDisplayList.length - loadedCount;
                 const moreBtn = document.createElement('button');
@@ -2925,7 +2925,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
         // ====== Modal تعليمات تثبيت آيفون ======
         function openIosInstallModal(){ document.getElementById('iosInstallModal').classList.add('active'); }
         function closeIosInstallModal(e){ if(e&&e.target!==e.currentTarget)return; document.getElementById('iosInstallModal').classList.remove('active'); }
-        // ====== تسجيل أن التطبيق تم تثبيته (يخفي زر "تحميل الابليكشن" نهائياً على هذا الجهاز) ======
+        // ====== تسجيل أن التطبيق تم تثبيته (يخفي زر "تحميل التطبيق" نهائياً على هذا الجهاز) ======
         function markAppAsInstalled(){
             try { localStorage.setItem('treePharma_appInstalled', '1'); } catch(e){}
             document.getElementById('installAppBtn').style.display = 'none';
@@ -3113,7 +3113,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
                             if (curMb >= PART_MB || cur.length >= 400) { chunks.push(cur); cur = []; curMb = 0; }
                         }
                         if (cur.length) chunks.push(cur);
-                        if (confirm('لقنا ' + orphans.length + ' صورة قديمة في المخزن من أصناف اتمسحت نهائياً أو رفعات قديمة (تقريباً ' + totalMb + ' ميجا).\n\nلأن الأصناف دي اتمسحت، أسماؤها ضاعت — فالصور هتنزل بأرقامها جوه مجلد "صور-قديمة" في ' + chunks.length + ' ملف مضغوط ورا بعض.\n\nتنزلها؟\n\n(موافق = تنزيل كل حاجة / إلغاء = صور الأصناف الحالية بس — ودي اتنزلت خلاص)')) {
+                        if (confirm('لقينا ' + orphans.length + ' صورة قديمة في المخزن من أصناف اتمسحت نهائياً أو رفعات قديمة (تقريباً ' + totalMb + ' ميجا).\n\nلأن الأصناف دي اتمسحت، أسماؤها ضاعت — فالصور هتنزل بأرقامها جوه مجلد "صور-قديمة" في ' + chunks.length + ' ملف مضغوط ورا بعض.\n\nتنزلها؟\n\n(موافق = تنزيل كل حاجة / إلغاء = صور الأصناف الحالية بس — ودي اتنزلت خلاص)')) {
                             const FOLDER = 'صور-قديمة';
                             for (let ci = 0; ci < chunks.length; ci++) {
                                 const partFiles = [];
@@ -3197,7 +3197,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
         document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshAdminDataIfOpen(); });
         window.addEventListener('focus', refreshAdminDataIfOpen);
         let dp; const ib=document.getElementById('installAppBtn');
-        // ====== منطق زر "تحميل الابليكشن" ======
+        // ====== منطق زر "تحميل التطبيق" ======
         // الرسالة تظهر على آيفون فقط (مش أندرويد، مش ديسكتوب، مش لابتوب)
         // كشف آيفون بـ 4 شروط صارمة عشان نمنع أي خداع من المتصفحات الداخلية:
         // 1) userAgent فيه iPhone/iPad/iPod
@@ -3831,7 +3831,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
             var isOfferP = !isMedsP && p.is_offer === true && p.offer_price != null && p.offer_price > 0 && p.offer_price < p.price;
             var isBestP = !isMedsP && !isOfferP && p.is_bestseller === true && p.bestseller_price != null && p.bestseller_price > 0;
             return window.buildProductCard(p, isOfferP, isMedsP, isBestP);
-        }, '<div style="grid-column:1/-1;text-align:center;padding:6px 10px;font-size:13px;color:var(--primary);opacity:0.75;">🔎 نتايج البحث من كل الأقسام (' + currentDisplayList.length + ' صنف)</div>', function () {
+        }, '<div style="grid-column:1/-1;text-align:center;padding:6px 10px;font-size:13px;color:var(--primary);opacity:0.75;">🔎 نتائج البحث من كل الأقسام (' + currentDisplayList.length + ' صنف)</div>', function () {
             window.renderSearchPage(l);
         });
     };
