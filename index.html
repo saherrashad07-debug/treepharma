@@ -1021,6 +1021,13 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
                         <button class="admin-btn" onclick="saveBannerText()">حفظ البانر</button>
                     </div>
 
+                    <div class="admin-box">
+                        <h3><span class="icon">🚚</span> حد الشحن المجاني</h3>
+                        <p style="font-size:14px; color:var(--text-color); margin-bottom:15px;">اكتب أقل مبلغ للطلب اللي فوقه التوصيل يبقى مجاني. الرقم ده هو اللي بيظهر في شريط السلة «باقي كذا وتوصيل مجاني».</p>
+                        <input type="number" id="freeShipInput" class="admin-input" min="0" step="1" placeholder="مثال: 1000">
+                        <button class="admin-btn" onclick="saveFreeShipMin()">حفظ الحد</button>
+                    </div>
+
                     <div class="kpi-container">
                         <div class="kpi-card">
                             <div class="kpi-icon"><svg viewBox="0 0 24 24"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/></svg></div>
@@ -1180,7 +1187,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
                         <div class="mag-chips">
                             <span class="mag-chip"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2.5"/><path d="M2 10h20"/></svg> دفع عند الاستلام</span>
                             <span class="mag-chip"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M16 12h3"/></svg> إنستا باي</span>
-                            <span class="mag-chip"><svg viewBox="0 0 24 24"><path d="M3 7h11v10H3z"/><path d="M14 10h4l3 3v4h-7z"/></svg> شحن مجاني فوق ١٠٠٠ ج.م</span>
+                            <span class="mag-chip"><svg viewBox="0 0 24 24"><path d="M3 7h11v10H3z"/><path d="M14 10h4l3 3v4h-7z"/></svg> <span id="freeShipChipTxt">شحن مجاني فوق ١٠٠٠ ج.م</span></span>
                         </div>
                         <div class="mag-cta">
                             <button class="primary" type="button" onclick="showBestsellers()">تسوق الأكثر مبيعاً</button>
@@ -1341,14 +1348,41 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
         const openLightbox = (url) => { document.getElementById('lightboxImg').src = url; document.getElementById('lightbox').classList.add('active'); };
         const closeLightbox = () => document.getElementById('lightbox').classList.remove('active');
 
+        // ====== Free shipping threshold ======
+        const AR_DIGITS = ['\u0660','\u0661','\u0662','\u0663','\u0664','\u0665','\u0666','\u0667','\u0668','\u0669'];
+        const toArNum = (n) => String(n).replace(/[0-9]/g, d => AR_DIGITS[+d]);
+        function updateFreeShipChip() {
+            const el = document.getElementById('freeShipChipTxt');
+            if (!el) return;
+            const v = (Number(window.FREE_SHIP_MIN) > 0) ? Number(window.FREE_SHIP_MIN) : 1000;
+            el.textContent = '\u0634\u062d\u0646 \u0645\u062c\u0627\u0646\u064a \u0641\u0648\u0642 ' + toArNum(v) + ' \u062c.\u0645';
+        }
+
         // ====== Banner ======
         async function loadBanner() {
             try {
-                const { data } = await sb.from('settings').select('banner_text').eq('id', 1).single();
+                let data = null;
+                const r1 = await sb.from('settings').select('banner_text,free_ship_min').eq('id', 1).single();
+                if (r1.error) { const r2 = await sb.from('settings').select('banner_text').eq('id', 1).single(); data = r2.data; }
+                else data = r1.data;
                 if (data && data.banner_text) {
                     document.getElementById('bannerText').innerText = data.banner_text;
                 }
+                if (data && data.free_ship_min != null && Number(data.free_ship_min) > 0) window.FREE_SHIP_MIN = Number(data.free_ship_min);
             } catch (e) {}
+            updateFreeShipChip();
+        }
+
+        async function saveFreeShipMin() {
+            const inp = document.getElementById('freeShipInput');
+            const v = parseFloat(inp.value);
+            if (isNaN(v) || v < 0) { showToast("اكتب رقم صحيح", "error"); return; }
+            const { error } = await sb.from('settings').update({ free_ship_min: v }).eq('id', 1);
+            if (error) { showToast("لازم تضيف عمود free_ship_min في جدول settings الأول", "error"); return; }
+            window.FREE_SHIP_MIN = v;
+            updateFreeShipChip();
+            showToast("تم حفظ حد الشحن ✔️");
+            try { updateCartDisplay(); } catch (e) {}
         }
         async function saveBannerText() {
             const text = document.getElementById('bannerTextInput').value;
@@ -1664,7 +1698,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
         async function toggleMaintenanceMode(on){const{error}=await sb.from('settings').update({is_updating:on}).eq('id',1);if(!error)showToast(on?"🚧 الموقع مغلق مؤقتاً":"✅ الموقع يعمل.");}
         async function checkHideImages(){try{const{data}=await sb.from('settings').select('hide_images').eq('id',1).single();if(data)isHidingImages=data.hide_images||false;}catch(e){}}
         async function toggleHideImages(on){const{error}=await sb.from('settings').update({hide_images:on}).eq('id',1);if(!error){isHidingImages=on;showToast(on?"🖼️ تم إخفاء الصور":"✅ تم إظهار الصور");filterProducts();}}
-        async function fetchAdminSettings(){try{const{data}=await sb.from('settings').select('*').eq('id',1).single();if(data){document.getElementById('maintenanceToggle').checked=data.is_updating;document.getElementById('hideImagesToggle').checked=data.hide_images;document.getElementById('bannerTextInput').value=data.banner_text||'';isHidingImages=data.hide_images;filterProducts();}}catch(e){}}
+        async function fetchAdminSettings(){try{const{data}=await sb.from('settings').select('*').eq('id',1).single();if(data){document.getElementById('maintenanceToggle').checked=data.is_updating;document.getElementById('hideImagesToggle').checked=data.hide_images;document.getElementById('bannerTextInput').value=data.banner_text||'';isHidingImages=data.hide_images;var _fs=document.getElementById('freeShipInput'); if(_fs) _fs.value=(data.free_ship_min!=null?data.free_ship_min:1000); if(data.free_ship_min!=null&&Number(data.free_ship_min)>0) window.FREE_SHIP_MIN=Number(data.free_ship_min); filterProducts();}}catch(e){}}
 
         /* =========================================================
            ====== كاروسيل صور الواجهة (Hero Carousel) ======
@@ -1993,7 +2027,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
         function updateCartDisplay() {
             let d=document.getElementById('cartDisplay'); if(!cart.length){d.innerHTML='<div><span>السلة فارغة</span></div>';return;}
             let t=0,h=''; cart.forEach(i=>{let it=i.price*i.qty; t+=it; h+=`<div><span>${i.name} - ${it} ج.م</span><div class="cart-item-controls"><button class="qty-btn" onclick="changeQty(${i.id},-1)">-</button><span class="cart-item-qty">${i.qty}</span><button class="qty-btn" onclick="changeQty(${i.id},1)">+</button><button class="remove-btn" onclick="removeFromCart(${i.id})">حذف</button></div></div>`;});
-            const FREE_SHIP = 1000;
+            const FREE_SHIP = (Number(window.FREE_SHIP_MIN) > 0) ? Number(window.FREE_SHIP_MIN) : 1000;
             const rem = Math.max(0, Math.ceil(FREE_SHIP - t));
             const pct = Math.min(100, Math.round((t / FREE_SHIP) * 100));
             h += (rem > 0)
