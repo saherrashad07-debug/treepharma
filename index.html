@@ -1363,7 +1363,7 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
                 let allRaw = [];
                 let from = 0;
                 while (true) {
-                    const { data, error } = await sb.from('products').select('*').eq('is_active', true).order('id',{ascending:true}).range(from, from + PAGE_SIZE - 1);
+                    const { data, error } = await sb.from('products').select('id,name,price,image_url,category,discount,is_offer,offer_price,is_bestseller,bestseller_price').eq('is_active', true).order('id',{ascending:true}).range(from, from + PAGE_SIZE - 1);
                     if (error) throw error;
                     if (!data || !data.length) break;
                     allRaw = allRaw.concat(data);
@@ -1379,6 +1379,8 @@ html.tp-scrolling .item-image-container::before { animation-play-state: paused; 
                 homeProducts = sortProductsByName(rawData.filter(p => p.category === 'home'));
                 bestsellerProducts = sortProductsByName(rawData.filter(p => p.is_bestseller === true && p.category !== 'meds'));
                 const _persistCache = () => { try {
+                    // تخزين الكاش بيتقفل لو البيانات كبيرة (أكتر من ١٢٠٠ صنف) عشان المتصفح ما يتقلش
+                    if (allRaw.length > 1200) return;
                     localStorage.setItem('treePharma_data', JSON.stringify(allProducts));
                     localStorage.setItem('treePharma_meds', JSON.stringify(medsProducts));
                     localStorage.setItem('treePharma_offers', JSON.stringify(offerProducts));
